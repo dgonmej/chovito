@@ -1,0 +1,131 @@
+---
+/*
+ * Galería (CV-04): las fotos del álbum «chovito» de la biblioteca de dgonmej-api, que scripts/fotos.mjs descarga
+ * al compilar. Cada una con su pie y su crédito; recortada en 3:2 alrededor de su punto de enfoque y, al pulsarla,
+ * entera. Solo fotos con permiso: se eligen en el panel.
+ */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import data from '../../data/fotos.json';
+
+/** Lo que guarda scripts/fotos.mjs de cada foto (FotoPublica de dgonmej-api, con las rutas ya locales) */
+type Photo = {
+  id: string;
+  titulo: string;
+  alt: string;
+  pie: string;
+  ancho: number;
+  alto: number;
+  posicion: string;
+  variantes: { ancho: number; avif: string; webp: string }[];
+};
+const photos = data as Photo[];
+const sizes = '(min-width: 72rem) 22rem, (min-width: 40rem) 45vw, 100vw';
+const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${v[format]} ${v.ancho}w`).join(', ');
+---
+
+<Base title="Fotos" description="Fotos de Cho Vito, el poblado marinero de Las Caletillas, cada una con su autor y su fecha.">
+  <PageHead
+    label="Fotos"
+    title="El poblado en fotos"
+    lead="Fotos de Cho Vito y de su gente, publicadas con el permiso de quien las hizo o las guarda. Cada una lleva su autor y, cuando se sabe, su fecha y su lugar."
+  />
+
+  <div class="wrap">
+    {
+      photos.length ? (
+        <ul class="gallery" aria-label="Fotos de Cho Vito">
+          {photos.map((p) => {
+            const largest = p.variantes[p.variantes.length - 1];
+            return (
+              <li>
+                <figure data-reveal>
+                  <a href={largest.webp} aria-label={`Ver la foto entera: ${p.titulo || p.alt}`}>
+                    <picture>
+                      <source type="image/avif" srcset={srcset(p, 'avif')} sizes={sizes} />
+                      <img
+                        src={largest.webp}
+                        srcset={srcset(p, 'webp')}
+                        sizes={sizes}
+                        alt={p.alt}
+                        width={p.ancho}
+                        height={p.alto}
+                        style={`object-position: ${p.posicion}`}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
+                  </a>
+                  {p.pie && <figcaption>{p.pie}</figcaption>}
+                </figure>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <section class="prose empty" aria-labelledby="sin-fotos" data-reveal>
+          <h2 id="sin-fotos">Todavía no hay fotos</h2>
+          <p>
+            Estamos reuniendo las fotos del poblado y pidiendo permiso para publicarlas. Muchas están en álbumes familiares.
+          </p>
+          <p><a href="/tus-fotos/">Si guardas alguna, nos gustaría conocerla</a></p>
+        </section>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--ui-space-8) var(--ui-space-6);
+    margin: var(--ui-space-8) 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  a {
+    display: block;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--ui-color-focus);
+    outline-offset: 3px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    background: var(--paper-deep);
+    border: 1px solid var(--rule);
+  }
+
+  figcaption {
+    margin-top: var(--ui-space-2);
+    padding-left: var(--ui-space-2);
+    border-left: 2px solid var(--stone);
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+    line-height: 1.45;
+  }
+
+  .empty {
+    margin: var(--ui-space-8) auto;
+    padding: var(--ui-space-6);
+    border: 1px solid var(--rule);
+    background: var(--ui-color-surface);
+  }
+
+  .empty h2 {
+    margin-top: 0;
+  }
+</style>

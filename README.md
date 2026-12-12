@@ -27,6 +27,14 @@ npm run compilar:3d  # la reconstrucción 3D como módulo suelto para otras webs
 
 La web sigue el modo claro u oscuro del sistema y no guarda nada en el navegador.
 
+## Galería
+
+Las fotos de `/fotos/` no están en el repo: viven en el álbum público `chovito` de la biblioteca de dgonmej-api (CV-04), con su autor, licencia, fecha, lugar y punto de enfoque, y se eligen en el panel. Solo fotos con permiso.
+
+- `npm run fotos` descarga sus variantes (AVIF y WebP) a `public/fotos/` y sus datos a `src/data/fotos.json`, fuera de git. `dev`, `build` y `check` lo hacen solos. Con `DGONMEJ_API=http://localhost:3001` se usa la API local.
+- Si la API no responde, se compila sin fotos; el despliegue, en cambio, falla antes de subir nada.
+- Al cambiar el álbum, la web no se actualiza sola: hay que relanzar «Desplegar» (`gh workflow run deploy.yml --repo dgonmej/chovito`).
+
 ## Al clonar el repositorio
 
 ```bash

@@ -35,7 +35,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # La galería viene del álbum de dgonmej-api (CV-04): si no responde, falla antes de publicarla vacía
+      - name: Compilar con las fotos del álbum
+        env:
+          FOTOS_OBLIGATORIAS: '1'
+        run: npm run build
       - name: Subir al servidor
         env:
           CLAVE: ${{ secrets.DESPLIEGUE_SSH_KEY }}

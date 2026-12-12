@@ -6,11 +6,15 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "fotos": "node scripts/fotos.mjs",
+    "predev": "npm run fotos",
     "dev": "astro dev --port 4333",
+    "prebuild": "npm run fotos",
     "build": "astro build",
     "preview": "astro preview --port 4333",
     "comprobar-lock": "scripts/check-lock.sh",
     "test:e2e": "playwright test",
+    "precheck": "npm run fotos",
     "check": "astro check",
     "compilar:3d": "vite build --config vite.reconstruccion.config.ts",
     "ejemplo:3d": "vite --config vite.reconstruccion.config.ts --port 4334 --open /examples/html/"
