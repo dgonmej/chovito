@@ -1,6 +1,7 @@
 /*
- * La historia de Cho Vito con lo publicado hasta ahora. Cada dato sale de una fuente de sources.ts (su id va
- * en «sources»). Donde las fuentes no coinciden, el texto lo dice. Cuando lleguen las fotos y los testimonios
+ * La historia de Cho Vito con lo publicado hasta ahora, contada del lado de los vecinos: lo que pasó fue una
+ * injusticia y el texto lo dice. Cada dato sale de una fuente de sources.ts (su id va en «sources»); lo que solo
+ * consta como denuncia de los vecinos se cuenta como denuncia. Donde las fuentes no coinciden, el texto lo dice. Cuando lleguen las fotos y los testimonios
  * de los vecinos, irán aquí (y más adelante, en el panel de dgonmej-api).
  */
 import type { SourceId } from './sources.ts';
@@ -50,9 +51,9 @@ export const intro = {
   title: 'Cho Vito',
   subtitle: 'La historia de un poblado marinero de Candelaria',
   lead:
-    'Entre la playa de Las Caletillas y la central térmica hubo durante más de medio siglo un pequeño poblado junto al mar. ' +
-    'Se llamaba Cho Vito. Entre 2008 y 2012 sus casas fueron derribadas en aplicación de la Ley de Costas. ' +
-    'Esta es su historia, contada con calma y con lo que se ha publicado sobre ella.',
+    'Entre la playa de Las Caletillas y la central térmica hubo durante más de medio siglo un pueblo marinero levantado a mano por sus familias. ' +
+    'Se llamaba Cho Vito. Entre 2008 y 2012, en nombre de la Ley de Costas, el Estado sacó a sus vecinos a la fuerza y derribó sus casas, ' +
+    'mientras en otras orillas la misma ley se aplicaba con otra vara de medir. Esta es su historia, contada del lado de quienes lo perdieron todo.',
 };
 
 export const chapters: Chapter[] = [
@@ -63,7 +64,7 @@ export const chapters: Chapter[] = [
     title: 'El mar y las primeras casas',
     body: [
       'Las primeras casas de Cho Vito se levantaron a pie de costa, en el litoral de Candelaria, en los años de la posguerra y de los cincuenta. Las crónicas no coinciden en la fecha exacta, pero todas hablan de un poblado hecho poco a poco, casa a casa, por familias que vivían del mar o que encontraron allí su sitio junto a él.',
-      'Llegó a tener treinta y una casas. Algunas eran la vivienda de todo el año; otras, las de los fines de semana y los veranos.',
+      'Llegó a tener treinta y una casas. Eran casas humildes, hechas con el trabajo de varias generaciones: para unas familias, el hogar de todo el año; para otras, el sitio de los fines de semana y los veranos junto al mar.',
     ],
     photo: {
       caption: 'Las casas que quedaban sobre el callao, el 11 de noviembre de 2012.',
@@ -79,7 +80,7 @@ export const chapters: Chapter[] = [
     period: 'Décadas de vida junto al mar',
     title: 'La vida en Cho Vito',
     body: [
-      'Durante décadas, Cho Vito fue un lugar como tantos otros de la costa canaria: casas bajas, barcas, la orilla a unos pasos de la puerta. Los vecinos tenían agua y luz, pagaban sus impuestos y, según contaron después, guardaban escrituras, cédulas de habitabilidad y recibos de la contribución.',
+      'Durante décadas, Cho Vito fue un pueblo como tantos de la costa canaria: casas bajas, barcas, la orilla a unos pasos de la puerta. Sus vecinos tenían agua y luz, pagaban sus impuestos y guardaban escrituras, cédulas de habitabilidad y recibos de la contribución. Para la Administración existían a la hora de cobrar; dejaron de existir cuando hubo que defender sus casas.',
       'De esa vida cotidiana se ha publicado poco. Es la parte que mejor pueden contar quienes la vivieron, y la que esta web irá recogiendo con sus fotos y sus recuerdos.',
     ],
     photo: {
@@ -96,8 +97,8 @@ export const chapters: Chapter[] = [
     period: '1969 – 2006',
     title: 'La Ley de Costas y el deslinde',
     body: [
-      'En 1988 se aprobó la Ley de Costas, que declara de dominio público la franja más próxima al mar. Para saber hasta dónde llega esa franja, el Estado traza una línea, el deslinde. Según los vecinos, el deslinde de 1969 dejaba sus casas fuera; el que se aprobó en 2001 las dejó dentro.',
-      'En 1998, el convenio de obras en la costa entre el Gobierno central y el de Canarias incluyó un proyecto de paseo y la demolición de Cho Vito. Los vecinos dicen que lo supieron años después, al conocer el Plan General de Candelaria.',
+      'En 1988 se aprobó la Ley de Costas, que declara de dominio público la franja más próxima al mar. Para saber hasta dónde llega esa franja, el Estado traza una línea, el deslinde. Según los vecinos, el deslinde de 1969 dejaba sus casas fuera; el de 2001, trazado de nuevo, las metió dentro.',
+      'Su destino se decidió lejos de allí y sin contar con ellos. En 1998, el convenio de obras en la costa entre el Gobierno central y el de Canarias incluyó un paseo y la demolición de Cho Vito. Los vecinos no lo supieron hasta años después, al conocer el Plan General de Candelaria.',
     ],
     sources: ['tw-2021', 'da-2012-noviembre', 'da-2012-octubre'],
   },
@@ -107,8 +108,9 @@ export const chapters: Chapter[] = [
     period: '2005 – 2012',
     title: 'La lucha de los vecinos',
     body: [
-      'Los vecinos se organizaron. Recurrieron el deslinde en los tribunales, llevaron su caso a la Comisión de Peticiones del Parlamento Europeo y viajaron a Bruselas. Hubo concentraciones, pancartas y, en los últimos días, una huelga de hambre. La historia de Cho Vito llenó páginas de periódicos, y se convirtió en un símbolo para otros afectados por la Ley de Costas en Canarias.',
-      'En 2011, la Audiencia Nacional dio la razón a la Administración. En mayo de 2012, el Tribunal Supremo no admitió el recurso de los vecinos, porque el valor de los terrenos y de las casas no llegaba al mínimo para estudiarlo.',
+      'Los vecinos no se rindieron. Recurrieron el deslinde en los tribunales, llevaron su caso a la Comisión de Peticiones del Parlamento Europeo y viajaron a Bruselas. Hubo concentraciones, pancartas y, en los últimos días, una huelga de hambre. Cho Vito llenó páginas de periódicos y se convirtió en un símbolo para todos los pueblos de la costa canaria amenazados por la misma ley.',
+      'Denunciaron también la doble vara de medir: mientras se iba a por sus casas humildes, en la misma costa seguían en pie hoteles, urbanizaciones y chalets con piscina dentro del dominio público. No pedían privilegios; pedían que la ley fuera igual para todos.',
+      'En 2011, la Audiencia Nacional dio la razón a la Administración. En mayo de 2012, el Tribunal Supremo ni siquiera estudió su recurso: sus casas no valían lo bastante para llegar al mínimo que se exigía. La modestia de los vecinos les cerró la última puerta.',
     ],
     photo: {
       caption: 'Vecinos cuelgan una pancarta en el muro del paseo, el 11 de noviembre de 2012.',
@@ -116,7 +118,7 @@ export const chapters: Chapter[] = [
       alt: 'Vecinos cuelgan en un muro de piedra una pancarta: «¡No a los derribos! Salvemos nuestras costas».',
       ...flickr('8175568507', PRESS_CONFERENCE),
     },
-    sources: ['eldiario-2012-mayo', 'da-2012-octubre', 'eldiario-2012-noviembre'],
+    sources: ['rebelion-2008', 'eldiario-2012-mayo', 'da-2012-octubre', 'eldiario-2012-noviembre'],
   },
   {
     id: 'los-derribos',
@@ -124,8 +126,9 @@ export const chapters: Chapter[] = [
     period: '2008 – 2012',
     title: 'Los derribos',
     body: [
-      'El 7 de octubre de 2008 llegaron las máquinas. Ese día se desalojó a unas sesenta personas y se derribó la mayor parte del poblado: más de una veintena de casas, según las crónicas.',
-      'Las últimas resistieron cuatro años más. El 16 de noviembre de 2012, desde antes del amanecer, los agentes cortaron los accesos y desalojaron a las familias que quedaban. Las crónicas hablan de ocho o de nueve casas. Esa misma mañana se derribaron.',
+      'El 7 de octubre de 2008, Cho Vito amaneció tomado por fuerzas especiales de la Guardia Civil traídas de Sevilla. Por tierra, por mar y por aire, con un helicóptero y una zodiac, según contaron quienes lo vivieron, se desplegó un operativo desproporcionado contra unas pocas familias. A quienes resistieron en paz los sacaron a rastras. Ese día se desalojó a unas sesenta personas y cayó la mayor parte del poblado: más de una veintena de casas, según las crónicas.',
+      'Las últimas familias resistieron cuatro años más. El 16 de noviembre de 2012, antes del amanecer, unos cincuenta agentes del GRS de la Guardia Civil cortaron los accesos y entraron en las casas, algunas a golpe de martillo. Los vecinos denunciaron que no había orden judicial. Sacaron en volandas a mayores y a jóvenes; hubo desmayos, crisis de ansiedad y heridos. Las familias denunciaron golpes incluso a menores: un joven acabó en el hospital y a otro le rompieron dos dedos del pie. Para atender a todos había una sola ambulancia.',
+      'Esa misma mañana las máquinas derribaron las últimas ocho o nueve casas, según la crónica. Las familias se quedaron en la calle con lo poco que pudieron sacar. Unas buscaron refugio en casa de familiares y amigos. Una veintena de vecinos se encerró en el salón de plenos del Ayuntamiento de Candelaria, porque no tenía otro sitio donde dormir y para que nadie pudiera mirar hacia otro lado. Pasaron allí cuatro noches, hasta que el Ayuntamiento les ofreció ayudas al alquiler.',
     ],
     photo: {
       caption: 'Las máquinas en Cho Vito, el 16 de noviembre de 2012.',
@@ -133,7 +136,17 @@ export const chapters: Chapter[] = [
       alt: 'Una excavadora derriba una casa entre una nube de polvo, ante una fila de agentes de la Guardia Civil.',
       ...flickr('8192144368', EVICTION),
     },
-    sources: ['spi-2008', 'da-2022', 'eldiario-2012-noviembre', 'da-2012-noviembre'],
+    sources: [
+      'spi-2008',
+      'maspalomas-2008',
+      'rebelion-2008',
+      'eldiario-2012-desalojo',
+      'eldiario-2012-noviembre',
+      'da-2012-noviembre',
+      'eldiario-2012-encierro',
+      'eldiario-2012-acuerdo',
+      'da-2022',
+    ],
   },
   {
     id: 'hoy',
@@ -141,10 +154,11 @@ export const chapters: Chapter[] = [
     period: 'Desde 2014',
     title: 'Hoy',
     body: [
-      'Donde estaba el poblado hay hoy un paseo peatonal de unos 225 metros, terminado en 2014. Costó en torno a 924.000 euros. Termina en los muros de la central y, según la prensa, apenas tiene uso.',
-      'Años después, las familias seguían esperando las viviendas que se les prometieron cerca de allí. El nombre de Cho Vito sigue apareciendo cada vez que se habla de la Ley de Costas en las islas.',
+      'Donde estaba el pueblo hay hoy un paseo peatonal de unos 225 metros, terminado en 2014. Costó en torno a 924.000 euros. Termina en los muros de la central y, según la prensa, apenas tiene uso.',
+      'Medio año después del último derribo, en mayo de 2013, se reformó la Ley de Costas. La reforma sacó del dominio público doce núcleos de las costas del Mediterráneo y de Galicia, y dio a Formentera un deslinde propio. Ningún pueblo canario entró en esa lista. En el Parlamento de Canarias se recordó a Cho Vito para denunciar el agravio: lo que se negó a sus familias se concedió a otros. En 2022, el Estado traspasó a Canarias las competencias de costas. Para Cho Vito, ya era tarde.',
+      'Años después, las familias seguían esperando las viviendas que se les prometieron cerca de allí. Cho Vito no se olvida: su nombre vuelve cada vez que la Ley de Costas amenaza otro pueblo de las islas.',
     ],
-    sources: ['da-2016', 'tw-2021', 'da-2022'],
+    sources: ['parcan-2013', 'da-2016', 'tw-2021', 'atlantico-2022', 'da-2022'],
   },
 ];
 
@@ -153,9 +167,12 @@ export const milestones: Milestone[] = [
   { year: '1988', date: '1988-07-28', text: 'Se aprueba la Ley de Costas.' },
   { year: '1998', text: 'El convenio de obras en la costa incluye el paseo y la demolición de Cho Vito.' },
   { year: '2001', text: 'Nuevo deslinde: las casas quedan dentro del dominio público.' },
-  { year: '2008', date: '2008-10-07', text: 'El 7 de octubre se derriba la mayor parte del poblado.' },
+  { year: '2008', date: '2008-10-07', text: 'El 7 de octubre, un gran operativo de la Guardia Civil desaloja el poblado y se derriba la mayor parte de las casas.' },
   { year: '2011', text: 'La Audiencia Nacional da la razón a la Administración.' },
   { year: '2012', date: '2012-05', text: 'El Tribunal Supremo no admite el recurso de los vecinos.' },
-  { year: '2012', date: '2012-11-16', text: 'El 16 de noviembre se derriban las últimas casas.' },
+  { year: '2012', date: '2012-11-16', text: 'El 16 de noviembre, la Guardia Civil saca a la fuerza a las últimas familias y se derriban sus casas. Hay heridos.' },
+  { year: '2012', date: '2012-11-16', text: 'Sin casa, una veintena de vecinos se encierra cuatro noches en el salón de plenos del Ayuntamiento de Candelaria.' },
+  { year: '2013', date: '2013-05-29', text: 'La reforma de la Ley de Costas saca del dominio público doce núcleos de otras costas. Ninguno canario.' },
   { year: '2014', text: 'Se termina el paseo peatonal.' },
+  { year: '2022', date: '2022-07', text: 'El Estado traspasa a Canarias las competencias de costas.' },
 ];

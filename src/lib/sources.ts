@@ -8,7 +8,7 @@ export interface Source {
   /** Fecha de publicación (AAAA-MM-DD) */
   date: string;
   url: string;
-  kind: 'noticia' | 'opinión' | 'asociación';
+  kind: 'noticia' | 'opinión' | 'asociación' | 'diario de sesiones';
   lang?: 'en';
 }
 
@@ -27,6 +27,20 @@ export const sources = {
     url: 'https://www.spanishpropertyinsight.com/2008/10/08/bulldozers-start-to-demolish-illegal-homes-in-tenerife/',
     kind: 'noticia',
     lang: 'en',
+  },
+  'maspalomas-2008': {
+    title: 'La pesadilla de Cho Vito',
+    outlet: 'Maspalomas Ahora (carta de un lector)',
+    date: '2008-10-09',
+    url: 'https://maspalomasahora.com/archive/7907/la-pesadilla-de-cho-vito',
+    kind: 'opinión',
+  },
+  'rebelion-2008': {
+    title: '«Cho Vito es dignidad»',
+    outlet: 'Rebelión (publicado antes en Diagonal)',
+    date: '2008-10-22',
+    url: 'https://rebelion.org/cho-vito-es-dignidad/',
+    kind: 'opinión',
   },
   'eldiario-2012-mayo': {
     title: 'El Supremo dice su última palabra sobre Cho Vito',
@@ -47,6 +61,41 @@ export const sources = {
     outlet: 'Canarias Ahora (elDiario.es)',
     date: '2012-11-16',
     url: 'https://www.eldiario.es/canariasahora/politica/cho-vito-historia_1_5496164.html',
+    kind: 'noticia',
+  },
+  'eldiario-2012-desalojo': {
+    title: 'La Guardia Civil inicia el desalojo del poblado marinero de Cho Vito (Tenerife)',
+    outlet: 'Canarias Ahora (elDiario.es), con Europa Press',
+    date: '2012-11-16',
+    url: 'https://www.eldiario.es/canariasahora/politica/guardia-civil-cho-vito-tenerife_1_5495773.html',
+    kind: 'noticia',
+  },
+  'eldiario-2012-encierro': {
+    title: 'Los desalojados de Cho Vito se encierran en el Ayuntamiento',
+    outlet: 'Canarias Ahora (elDiario.es)',
+    date: '2012-11-17',
+    url: 'https://www.eldiario.es/canariasahora/politica/desalojados-cho-vito-encierran-ayuntamiento_1_5497684.html',
+    kind: 'noticia',
+  },
+  'eldiario-2012-acuerdo': {
+    title: 'Vecinos de Cho Vito y Ayuntamiento de Candelaria pactan ayudas al alquiler y posibilidad de construir junto al barrio',
+    outlet: 'Canarias Ahora (elDiario.es), con Europa Press',
+    date: '2012-11-19',
+    url: 'https://www.eldiario.es/canariasahora/politica/vecinos-cho-vito-ayuntamiento-candelaria_1_5499538.html',
+    kind: 'noticia',
+  },
+  'parcan-2013': {
+    title: 'Comparecencia sobre la reforma de la Ley de Costas y los núcleos tradicionales del litoral',
+    outlet: 'Parlamento de Canarias, Diario de Sesiones n.º 83',
+    date: '2013-06-12',
+    url: 'https://www.parcan.es/pub/ds.py/2013/83/5/',
+    kind: 'diario de sesiones',
+  },
+  'atlantico-2022': {
+    title: 'La transferencia de las competencias de Costas puede ser la solución para más de 150.000 canarios',
+    outlet: 'Atlántico Hoy',
+    date: '2022-07-27',
+    url: 'https://www.atlanticohoy.com/politica/transferencia-competencias-ley-costas-solucion-canarias_1506743_102.html',
     kind: 'noticia',
   },
   'da-2012-noviembre': {
