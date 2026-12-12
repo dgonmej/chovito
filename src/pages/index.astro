@@ -61,7 +61,7 @@ import { chapters, intro, milestones } from '../lib/history.ts';
         </div>
         {c.photo && (
           <div class="prose-wide">
-            <Photo caption={c.photo.caption} credit={c.photo.credit} />
+            <Photo {...c.photo} />
           </div>
         )}
         {c.id === 'hoy' && (

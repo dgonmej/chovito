@@ -13,10 +13,31 @@ export interface Chapter {
   title: string;
   /** Párrafos del texto, en orden */
   body: string[];
-  /** Una foto pendiente: qué irá en ella (sirve de pie mientras tanto) */
-  photo?: { caption: string; credit?: string };
+  /** La foto del capítulo; sin «img», el hueco de la que falta, y su pie dice qué irá en él */
+  photo?: ChapterPhoto;
   sources: SourceId[];
 }
+
+export interface ChapterPhoto {
+  caption: string;
+  credit?: string;
+  /** Nombre base en public/img: «mar» -> /img/mar-672.avif, /img/mar-1000.webp… */
+  img?: string;
+  alt?: string;
+  /** Licencia Creative Commons, si la tiene: «CC BY-NC-SA 2.0» */
+  license?: string;
+  /** Página de la foto original */
+  source?: string;
+}
+
+/** Fotos de arribalasqueluchan! en Flickr (CC BY-NC-SA 2.0), pasadas a tinta sobre papel: hay que decirlo y enlazar */
+const flickr = (photo: string, album: string) => ({
+  credit: 'arribalasqueluchan!, en blanco y negro',
+  license: 'CC BY-NC-SA 2.0',
+  source: `https://www.flickr.com/photos/arribalasqueluchan/${photo}/in/album-${album}`,
+});
+const PRESS_CONFERENCE = '72157631981899671';
+const EVICTION = '72157632029185656';
 
 export interface Milestone {
   year: string;
@@ -44,7 +65,12 @@ export const chapters: Chapter[] = [
       'Las primeras casas de Cho Vito se levantaron a pie de costa, en el litoral de Candelaria, en los años de la posguerra y de los cincuenta. Las crónicas no coinciden en la fecha exacta, pero todas hablan de un poblado hecho poco a poco, casa a casa, por familias que vivían del mar o que encontraron allí su sitio junto a él.',
       'Llegó a tener treinta y una casas. Algunas eran la vivienda de todo el año; otras, las de los fines de semana y los veranos.',
     ],
-    photo: { caption: 'El poblado visto desde el mar. Foto pendiente.' },
+    photo: {
+      caption: 'Las casas que quedaban sobre el callao, el 11 de noviembre de 2012.',
+      img: 'mar',
+      alt: 'Las casas blancas de Cho Vito escalonadas sobre la playa de callaos, con palmeras en la ladera y la central térmica al fondo.',
+      ...flickr('8175568632', PRESS_CONFERENCE),
+    },
     sources: ['spi-2008', 'aeplc-2014', 'eldiario-2012-mayo', 'linares-2008'],
   },
   {
@@ -56,7 +82,12 @@ export const chapters: Chapter[] = [
       'Durante décadas, Cho Vito fue un lugar como tantos otros de la costa canaria: casas bajas, barcas, la orilla a unos pasos de la puerta. Los vecinos tenían agua y luz, pagaban sus impuestos y, según contaron después, guardaban escrituras, cédulas de habitabilidad y recibos de la contribución.',
       'De esa vida cotidiana se ha publicado poco. Es la parte que mejor pueden contar quienes la vivieron, y la que esta web irá recogiendo con sus fotos y sus recuerdos.',
     ],
-    photo: { caption: 'Barcas varadas frente a las casas. Foto pendiente.' },
+    photo: {
+      caption: 'Dos vecinos llevan una tabla por la orilla, el 11 de noviembre de 2012.',
+      img: 'vida',
+      alt: 'Dos hombres llevan una tabla por la orilla, a contraluz, con el mar brillante y un cielo de nubes al fondo.',
+      ...flickr('8175556997', PRESS_CONFERENCE),
+    },
     sources: ['da-2012-octubre', 'spi-2008'],
   },
   {
@@ -79,7 +110,12 @@ export const chapters: Chapter[] = [
       'Los vecinos se organizaron. Recurrieron el deslinde en los tribunales, llevaron su caso a la Comisión de Peticiones del Parlamento Europeo y viajaron a Bruselas. Hubo concentraciones, pancartas y, en los últimos días, una huelga de hambre. La historia de Cho Vito llenó páginas de periódicos, y se convirtió en un símbolo para otros afectados por la Ley de Costas en Canarias.',
       'En 2011, la Audiencia Nacional dio la razón a la Administración. En mayo de 2012, el Tribunal Supremo no admitió el recurso de los vecinos, porque el valor de los terrenos y de las casas no llegaba al mínimo para estudiarlo.',
     ],
-    photo: { caption: 'Concentración de los vecinos. Foto pendiente.' },
+    photo: {
+      caption: 'Vecinos cuelgan una pancarta en el muro del paseo, el 11 de noviembre de 2012.',
+      img: 'lucha',
+      alt: 'Vecinos cuelgan en un muro de piedra una pancarta: «¡No a los derribos! Salvemos nuestras costas».',
+      ...flickr('8175568507', PRESS_CONFERENCE),
+    },
     sources: ['eldiario-2012-mayo', 'da-2012-octubre', 'eldiario-2012-noviembre'],
   },
   {
@@ -91,7 +127,12 @@ export const chapters: Chapter[] = [
       'El 7 de octubre de 2008 llegaron las máquinas. Ese día se desalojó a unas sesenta personas y se derribó la mayor parte del poblado: más de una veintena de casas, según las crónicas.',
       'Las últimas resistieron cuatro años más. El 16 de noviembre de 2012, desde antes del amanecer, los agentes cortaron los accesos y desalojaron a las familias que quedaban. Las crónicas hablan de ocho o de nueve casas. Esa misma mañana se derribaron.',
     ],
-    photo: { caption: 'Las máquinas en Cho Vito, noviembre de 2012. Foto pendiente.' },
+    photo: {
+      caption: 'Las máquinas en Cho Vito, el 16 de noviembre de 2012.',
+      img: 'derribos',
+      alt: 'Una excavadora derriba una casa entre una nube de polvo, ante una fila de agentes de la Guardia Civil.',
+      ...flickr('8192144368', EVICTION),
+    },
     sources: ['spi-2008', 'da-2022', 'eldiario-2012-noviembre', 'da-2012-noviembre'],
   },
   {

@@ -67,6 +67,20 @@ test('el índice lleva a cada capítulo, y cada capítulo cita sus fuentes', asy
     expect(await page.locator(`#${id} a[href^="https://"]`).count(), id).toBeGreaterThan(0);
 });
 
+test('las fotos de los capítulos cargan y enlazan su licencia y su original', async ({ page }) => {
+  await page.goto('/');
+  for (const id of ['el-mar', 'la-vida', 'la-lucha', 'los-derribos']) {
+    const figure = page.locator(`#${id} figure.photo`);
+    const img = figure.getByRole('img');
+    await img.scrollIntoViewIfNeeded();
+    await expect(img, id).toHaveAttribute('alt', /\S/);
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth), id).toBeGreaterThan(0);
+    await expect(figure.locator('figcaption')).toContainText('en blanco y negro');
+    await expect(figure.locator('a[rel~="license"]')).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc-sa/2.0/deed.es');
+    await expect(figure.getByRole('link', { name: /^Ver en Flickr:/ })).toHaveAttribute('href', /^https:\/\/www\.flickr\.com\/photos\/arribalasqueluchan\/\d+\//);
+  }
+});
+
 test('antes y ahora se compara con la barra y con el teclado', async ({ page }) => {
   await page.goto('/#hoy');
   const slider = page.getByRole('slider', { name: 'Comparar antes y ahora' });

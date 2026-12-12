@@ -1,24 +1,48 @@
 ---
 /*
- * Una foto con su pie de archivo (qué es, año y autor). Mientras no hay foto, deja el hueco con su proporción
- * y el pie dice qué irá en él.
+ * Una foto con su pie de archivo (qué es, año y autor). La imagen está en public/img en varios anchos
+ * ({img}-{ancho}.avif|webp). Si tiene licencia Creative Commons, el pie la enlaza con la foto original, como
+ * pide la licencia. Mientras no hay foto, deja el hueco con su proporción y el pie dice qué irá en él.
  */
 interface Props {
   caption: string;
   credit?: string;
-  src?: string;
+  /** Nombre base en public/img: «mar» -> /img/mar-672.avif, /img/mar-1000.webp… */
+  img?: string;
   alt?: string;
+  /** «CC BY-NC-SA 2.0» */
+  license?: string;
+  /** Página de la foto original */
+  source?: string;
   /** Proporción del hueco: 3/2 por defecto */
   ratio?: string;
 }
 
-const { caption, credit, src, alt = '', ratio = '3 / 2' } = Astro.props;
+const { caption, credit, img, alt = '', license, source, ratio = '3 / 2' } = Astro.props;
+const WIDTHS = [672, 1000];
+const sizes = '(min-width: 52rem) 50rem, 100vw';
+const srcset = (format: string) => WIDTHS.map((w) => `/img/${img}-${w}.${format} ${w}w`).join(', ');
+/** «CC BY-NC-SA 2.0» → su página en creativecommons.org, en español */
+const cc = license && /^CC (BY(?:-NC)?(?:-SA|-ND)?) (\d\.\d)$/.exec(license);
+const licenseUrl = cc ? `https://creativecommons.org/licenses/${cc[1].toLowerCase()}/${cc[2]}/deed.es` : '';
+const sourceLabel = source && /(^|\.)flickr\.com$/.test(new URL(source).hostname) ? 'Ver en Flickr' : 'Ver la fuente';
 ---
 
 <figure class="photo" data-reveal>
   {
-    src ? (
-      <img src={src} alt={alt} style={`aspect-ratio: ${ratio}`} loading="lazy" decoding="async" />
+    img ? (
+      <picture>
+        <source type="image/avif" srcset={srcset('avif')} sizes={sizes} />
+        <img
+          src={`/img/${img}-${WIDTHS[WIDTHS.length - 1]}.webp`}
+          srcset={srcset('webp')}
+          sizes={sizes}
+          alt={alt}
+          style={`aspect-ratio: ${ratio}`}
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
     ) : (
       <div class="empty" style={`aspect-ratio: ${ratio}`} role="img" aria-label="Foto pendiente">
         <span aria-hidden="true">Foto pendiente</span>
@@ -28,6 +52,25 @@ const { caption, credit, src, alt = '', ratio = '3 / 2' } = Astro.props;
   <figcaption>
     {caption}
     {credit && <span class="credit"> Foto: {credit}.</span>}
+    {
+      (license || source) && (
+        <span class="license">
+          {license &&
+            (licenseUrl ? (
+              <>
+                Licencia <a href={licenseUrl} rel="license noopener" target="_blank">{license}</a>.
+              </>
+            ) : (
+              <>{license}.</>
+            ))}{' '}
+          {source && (
+            <a href={source} rel="noopener" target="_blank" aria-label={`${sourceLabel}: ${caption}`}>
+              {sourceLabel}
+            </a>
+          )}
+        </span>
+      )
+    }
   </figcaption>
 </figure>
 
@@ -40,6 +83,7 @@ const { caption, credit, src, alt = '', ratio = '3 / 2' } = Astro.props;
   .empty {
     display: block;
     width: 100%;
+    height: auto;
     object-fit: cover;
     background: var(--paper-deep);
     border: 1px solid var(--rule);
@@ -67,5 +111,15 @@ const { caption, credit, src, alt = '', ratio = '3 / 2' } = Astro.props;
     font-family: var(--font-sans);
     font-size: var(--ui-font-size-footnote);
     line-height: 1.45;
+  }
+
+  .license {
+    display: block;
+  }
+
+  .license a {
+    color: inherit;
+    text-decoration-color: var(--stone);
+    text-underline-offset: 0.15em;
   }
 </style>
