@@ -1,0 +1,48 @@
+---
+/* Las fuentes de un capítulo o un bloque, en pequeño, debajo del texto */
+import { sources, longDate, type SourceId } from '../lib/sources.ts';
+
+interface Props {
+  ids: SourceId[];
+}
+
+const { ids } = Astro.props;
+---
+
+<div class="refs">
+  <p class="label">Fuentes</p>
+  <ul>
+    {
+      ids.map((id) => {
+        const s = sources[id];
+        return (
+          <li>
+            <a href={s.url} hreflang={'lang' in s ? s.lang : 'es'} rel="noopener">{s.title}</a><span>{`, ${s.outlet}, ${longDate(s.date)}${s.kind !== 'noticia' ? ` (${s.kind})` : ''}`}</span>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>
+
+<style>
+  .refs {
+    margin-top: var(--ui-space-6);
+    padding-top: var(--ui-space-3);
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+    color: var(--ui-color-text-muted);
+  }
+
+  ul {
+    margin: var(--ui-space-1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding-block: var(--ui-space-1);
+    overflow-wrap: anywhere;
+  }
+</style>

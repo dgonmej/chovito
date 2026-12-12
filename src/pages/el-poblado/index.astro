@@ -1,0 +1,104 @@
+---
+/* El poblado casa a casa. Por ahora, el hueco del plano y cómo será cada ficha: los datos llegarán con los vecinos */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+
+const HOUSES = 31;
+---
+
+<Base title="El poblado" description="Cho Vito casa a casa: el plano del poblado y la ficha de cada casa, con su familia, sus fotos y su historia.">
+  <PageHead
+    label="El poblado"
+    title="Treinta y una casas"
+    lead="Cho Vito llegó a tener treinta y una casas, según las crónicas. Cada una fue el hogar de una familia. Aquí irá el plano del poblado, casa a casa, con lo que sus familias quieran contar."
+  />
+
+  <div class="wrap">
+    <figure class="plan" data-reveal>
+      <ol class="houses" aria-label="Las casas de Cho Vito">
+        {Array.from({ length: HOUSES }, (_, i) => <li><span class="visually-hidden">Casa {i + 1}, por identificar</span></li>)}
+      </ol>
+      <figcaption>
+        Una casilla por casa. El plano se dibujará a partir de fotografías aéreas antiguas y de la memoria de los vecinos.
+      </figcaption>
+    </figure>
+
+    <section class="prose" aria-labelledby="ficha" data-reveal>
+      <h2 id="ficha">Cómo será cada casa</h2>
+      <p>Al tocar una casa en el plano se abrirá su ficha. Solo se publicará lo que cada familia quiera compartir.</p>
+      <dl class="card">
+        <div><dt>La familia</dt><dd>Quiénes vivieron en ella.</dd></div>
+        <div><dt>Los años</dt><dd>Desde cuándo y hasta cuándo.</dd></div>
+        <div><dt>Las fotos</dt><dd>De la casa, de la familia y del mar desde la puerta.</dd></div>
+        <div><dt>Su historia</dt><dd>Un recuerdo, contado por ellos.</dd></div>
+      </dl>
+      <p><a href="/tus-fotos/">Si viviste en Cho Vito o tienes fotos del poblado, cuéntanoslo</a></p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .plan {
+    margin: 0 0 var(--ui-space-8);
+    padding: clamp(1rem, 4vw, 2.5rem);
+    background: linear-gradient(180deg, var(--paper-deep), rgb(76 93 102 / 0.1));
+    border: 1px solid var(--rule);
+  }
+
+  .houses {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .houses li {
+    aspect-ratio: 1;
+    border: 1px solid var(--stone);
+    background: var(--paper);
+  }
+
+  figcaption {
+    margin-top: var(--ui-space-4);
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+
+  h2 {
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem);
+    margin-bottom: var(--ui-space-3);
+  }
+
+  .card {
+    margin: var(--ui-space-6) 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .card div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--ui-space-4);
+    padding-block: var(--ui-space-3);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  dt {
+    color: var(--sepia);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-subhead);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @media (max-width: 419px) {
+    .card div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+</style>

@@ -1,0 +1,71 @@
+---
+/*
+ * Una foto con su pie de archivo (qué es, año y autor). Mientras no hay foto, deja el hueco con su proporción
+ * y el pie dice qué irá en él.
+ */
+interface Props {
+  caption: string;
+  credit?: string;
+  src?: string;
+  alt?: string;
+  /** Proporción del hueco: 3/2 por defecto */
+  ratio?: string;
+}
+
+const { caption, credit, src, alt = '', ratio = '3 / 2' } = Astro.props;
+---
+
+<figure class="photo" data-reveal>
+  {
+    src ? (
+      <img src={src} alt={alt} style={`aspect-ratio: ${ratio}`} loading="lazy" decoding="async" />
+    ) : (
+      <div class="empty" style={`aspect-ratio: ${ratio}`} role="img" aria-label="Foto pendiente">
+        <span aria-hidden="true">Foto pendiente</span>
+      </div>
+    )
+  }
+  <figcaption>
+    {caption}
+    {credit && <span class="credit"> Foto: {credit}.</span>}
+  </figcaption>
+</figure>
+
+<style>
+  .photo {
+    margin: var(--ui-space-8) 0;
+  }
+
+  img,
+  .empty {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+    background: var(--paper-deep);
+    border: 1px solid var(--rule);
+  }
+
+  .empty {
+    display: grid;
+    place-items: center;
+    background:
+      linear-gradient(180deg, transparent 60%, rgb(76 93 102 / 0.08)),
+      var(--paper-deep);
+  }
+
+  .empty span {
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+
+  figcaption {
+    margin-top: var(--ui-space-2);
+    padding-left: var(--ui-space-2);
+    border-left: 2px solid var(--stone);
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+    line-height: 1.45;
+  }
+</style>

@@ -1,0 +1,84 @@
+# Comprueba que el proyecto compila (y pasa tipos y tests donde los hay) en cada pull request y en cada
+# push a main. Se trabaja con una rama por tarea y un PR a main, que se fusiona con esta comprobación en verde.
+name: Comprobar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: comprobar-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npm run check
+      - run: npm run build
+      # El navegador y los paquetes de Ubuntu que necesita se guardan en caché, para no depender de los
+      # servidores de Ubuntu en cada ejecución (DG-91). Los paquetes que faltan dependen de los que trae la
+      # máquina, que cambian con cada imagen de GitHub y también entre sus proveedores (Azure y Amazon): por eso
+      # la clave lleva un resumen de lo instalado. Si no hay una caché exacta, se parte de la última guardada.
+      - name: Versiones de Playwright y de los paquetes instalados
+        id: versions
+        run: |
+          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "system=$(dpkg-query -W | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Caché del navegador
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ steps.versions.outputs.playwright }}
+      - name: Caché de los paquetes de Ubuntu
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/webkit-packages
+          key: webkit-packages-${{ steps.versions.outputs.playwright }}-${{ steps.versions.outputs.system }}
+          restore-keys: webkit-packages-${{ steps.versions.outputs.playwright }}-
+      - name: Navegador para los tests (WebKit, el de Safari)
+        timeout-minutes: 14
+        run: |
+          # Las descargas a veces se quedan colgadas (DG-62): cada intento tiene un tiempo límite y se reintenta solo.
+          # apt-get corre como root y «timeout» no puede pararlo: si se queda vivo, bloquea el siguiente intento
+          free_apt() { sudo pkill -x apt-get || true; for _ in {1..20}; do sudo pgrep -x 'apt-get|dpkg' >/dev/null || break; sleep 1; done; sudo dpkg --configure -a || true; }
+          retry() { for i in 1 2 3; do timeout --kill-after=10 "$1" "${@:2}" && return 0; echo "::warning::Intento $i de «${*:2}» fallido o colgado; se reintenta"; free_apt; sleep 5; done; return 1; }
+          packages=~/.cache/webkit-packages
+          archives=/var/cache/apt/archives
+          mkdir -p "$packages"
+          # Sin repositorios, apt-get solo puede usar los archivos de la caché
+          from_cache() {
+            compgen -G "$packages/*.deb" >/dev/null || return 1
+            local lists; lists=$(mktemp -d); mkdir "$lists/partial"
+            sudo DEBIAN_FRONTEND=noninteractive timeout 120 apt-get install -y --no-install-recommends \
+              -o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/dev/null -o Dir::State::Lists="$lists" "$packages"/*.deb
+          }
+          if from_cache; then
+            echo "Paquetes instalados desde la caché, sin descargas"
+          else
+            echo "La caché no está o le falta algo: se descarga solo lo que falte"
+            free_apt
+            sudo apt-get clean
+            echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-packages >/dev/null
+            sudo find "$packages" -name '*.deb' -exec cp -t "$archives" {} +
+            retry 180 npx playwright install-deps webkit
+            # Se guarda lo que haga falta ahora, sin las versiones antiguas
+            sudo apt-get autoclean >/dev/null
+            rm -f "$packages"/*.deb
+            cp "$archives"/*.deb "$packages"/
+          fi
+          retry 120 npx playwright install webkit
+      - name: Tests de la web (todas las páginas en 4 anchos, claro y oscuro)
+        run: npm run test:e2e

@@ -1,0 +1,242 @@
+---
+/* La historia: la entrada, el índice, los seis capítulos, las fechas y el cierre */
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import BeforeAfter from '../components/BeforeAfter.astro';
+import SourceLinks from '../components/SourceLinks.astro';
+import { chapters, intro, milestones } from '../lib/history.ts';
+---
+
+<Base description="La historia de Cho Vito, el poblado marinero de Las Caletillas (Candelaria) derribado entre 2008 y 2012 en aplicación de la Ley de Costas: sus casas, su gente y su lucha.">
+  <section class="hero" aria-labelledby="titulo">
+    <div class="wrap">
+      <p class="label">Las Caletillas, Candelaria · Tenerife</p>
+      <h1 id="titulo" class="page-title">{intro.title}</h1>
+      <p class="subtitle">{intro.subtitle}</p>
+      <p class="lead prose">{intro.lead}</p>
+    </div>
+    <div class="horizon" aria-hidden="true"></div>
+  </section>
+
+  <nav class="wrap index" aria-labelledby="indice">
+    <h2 id="indice" class="label">El recorrido</h2>
+    <ol>
+      {
+        chapters.map((c) => (
+          <li>
+            <a href={`#${c.id}`}>
+              <span class="num">{c.number}</span>
+              <span class="what">
+                <span class="title">{c.title}</span>
+                <span class="period">{c.period}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  {
+    chapters.map((c) => (
+      <section class="chapter wrap" id={c.id} aria-labelledby={`${c.id}-titulo`}>
+        <header data-reveal>
+          <p class="label">
+            Capítulo {c.number} · {c.period}
+          </p>
+          <h2 id={`${c.id}-titulo`}>{c.title}</h2>
+        </header>
+        <div class="prose" data-reveal>
+          {c.body.map((p) => <p>{p}</p>)}
+          {c.id === 'la-ley' && (
+            <p>
+              <a href="/la-ley/">Qué dice la ley y cómo se aplicó, explicado paso a paso</a>
+            </p>
+          )}
+          {c.id === 'la-lucha' && (
+            <p>
+              <a href="/fuentes/">Las noticias de aquellos años</a>
+            </p>
+          )}
+        </div>
+        {c.photo && (
+          <div class="prose-wide">
+            <Photo caption={c.photo.caption} credit={c.photo.credit} />
+          </div>
+        )}
+        {c.id === 'hoy' && (
+          <div class="prose-wide">
+            <BeforeAfter
+              before={{ label: 'Foto de archivo pendiente' }}
+              after={{ label: 'Foto pendiente' }}
+              caption="El mismo lugar antes de los derribos y hoy. Arrastra la barra para comparar."
+            />
+          </div>
+        )}
+        <div class="prose">
+          <SourceLinks ids={c.sources} />
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="wrap dates" aria-labelledby="fechas">
+    <h2 id="fechas" data-reveal>Las fechas</h2>
+    <ol class="timeline" data-reveal>
+      {
+        milestones.map((m) => (
+          <li>
+            {m.date ? <time datetime={m.date}>{m.year}</time> : <span class="year">{m.year}</span>}
+            <span>{m.text}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="wrap closing" aria-labelledby="familias">
+    <div class="prose" data-reveal>
+      <h2 id="familias">Las familias</h2>
+      <p>
+        Esta historia es, sobre todo, la de quienes vivieron en Cho Vito. Aquí irán sus nombres, los años que pasaron
+        junto al mar y lo que quieran contar, siempre con su permiso.
+      </p>
+      <p><a href="/tus-fotos/">Si guardas fotos o recuerdos de Cho Vito, cuéntanoslo</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    position: relative;
+    padding-block: clamp(3rem, 8vw, 7rem) 0;
+  }
+
+  .hero h1 {
+    margin-top: var(--ui-space-3);
+    font-size: clamp(3.25rem, 2rem + 6vw, 6rem);
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    margin: var(--ui-space-2) 0 var(--ui-space-8);
+    font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.6rem);
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+
+  /* La única veladura: el papel que se funde con el mar */
+  .horizon {
+    height: clamp(4rem, 10vw, 7rem);
+    margin-top: var(--ui-space-8);
+    background: linear-gradient(180deg, transparent, rgb(76 93 102 / 0.12));
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .index {
+    padding-block: var(--ui-space-8);
+  }
+
+  .index ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 0 var(--ui-space-8);
+    margin: var(--ui-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .index a {
+    display: flex;
+    gap: var(--ui-space-4);
+    align-items: baseline;
+    min-height: 44px;
+    padding-block: var(--ui-space-3);
+    border-top: 1px solid var(--rule);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .num {
+    min-width: 1.25rem;
+    color: var(--sepia);
+    font-variant-numeric: oldstyle-nums;
+  }
+
+  .what {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .period {
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+
+  @media (hover: hover) {
+    .index a:hover .title {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .chapter {
+    padding-top: clamp(3rem, 8vw, 6rem);
+    scroll-margin-top: var(--ui-space-4);
+  }
+
+  .chapter header {
+    margin-bottom: var(--ui-space-6);
+  }
+
+  .chapter h2,
+  .dates h2,
+  .closing h2 {
+    margin-top: var(--ui-space-2);
+    font-size: clamp(2rem, 1.5rem + 2.2vw, 3rem);
+  }
+
+  .prose-wide {
+    max-width: 52rem;
+  }
+
+  .dates {
+    padding-top: clamp(3rem, 8vw, 6rem);
+  }
+
+  .timeline {
+    max-width: var(--measure);
+    margin: var(--ui-space-6) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .timeline li {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--ui-space-4);
+    padding-block: var(--ui-space-3);
+    border-top: 1px solid var(--rule);
+  }
+
+  .timeline time,
+  .timeline .year {
+    color: var(--sepia);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .closing {
+    padding-top: clamp(3rem, 8vw, 6rem);
+  }
+
+  .closing .prose {
+    padding-top: var(--ui-space-6);
+    border-top: 1px solid var(--ink);
+  }
+
+  .closing h2 {
+    margin-bottom: var(--ui-space-4);
+  }
+</style>

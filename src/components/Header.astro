@@ -1,0 +1,91 @@
+---
+/* Cabecera: el nombre y el menú. En el móvil, el menú baja a una segunda línea. */
+import { nav, site } from '../lib/site.ts';
+
+const path = Astro.url.pathname;
+const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="header">
+  <div class="wrap bar">
+    <a class="name" href="/">{site.name}</a>
+    <nav aria-label="Secciones">
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .header {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--ui-space-6);
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .name {
+    display: inline-flex;
+    align-items: center;
+    min-height: 56px;
+    color: var(--ink);
+    font-size: 1.5rem;
+    text-decoration: none;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--ui-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-subhead);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+
+  nav a[aria-current='page'] {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  @media (hover: hover) {
+    nav a:hover {
+      color: var(--ink);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .bar {
+      padding-bottom: var(--ui-space-1);
+    }
+
+    ul {
+      gap: 0 var(--ui-space-3);
+    }
+  }
+</style>
