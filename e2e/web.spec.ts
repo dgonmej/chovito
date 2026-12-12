@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const PAGES = ['/', '/la-ley/', '/el-poblado/', '/tus-fotos/', '/fuentes/'];
-const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.svg', '/404.html'];
+const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico', '/og.png', '/mark.svg', '/site.webmanifest', '/404.html'];
 const WIDTHS = [320, 375, 768, 1280];
 const SCHEMES = ['light', 'dark'] as const;
 
