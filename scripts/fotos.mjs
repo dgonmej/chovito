@@ -29,11 +29,12 @@ const looksLike = (buf, format) =>
     : buf.subarray(4, 8).toString('latin1') === 'ftyp' && /avi[fs]/.test(buf.subarray(8, 32).toString('latin1'));
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-/** Enlace a la fuente: solo https y de un tamaño razonable; si no, ninguno */
+/** Enlace a la fuente: solo https, sin usuario ni contraseña y de un tamaño razonable; si no, ninguno */
 const link = (v) => {
   if (typeof v !== 'string' || v.length > 255) return '';
   try {
-    return new URL(v).protocol === 'https:' ? v : '';
+    const url = new URL(v);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
   } catch {
     return '';
   }

@@ -30,7 +30,10 @@ const licenseUrl = (detail: string) => {
   return cc ? `https://creativecommons.org/licenses/${cc[1].toLowerCase()}/${cc[2]}/deed.es` : '';
 };
 /** Nombre del sitio de la fuente para el enlace: «Ver en Flickr» o, si no se conoce, «Ver la fuente» */
-const sourceLabel = (url: string) => (new URL(url).hostname.endsWith('flickr.com') ? 'Ver en Flickr' : 'Ver la fuente');
+const sourceLabel = (url: string) => {
+  const host = new URL(url).hostname.toLowerCase();
+  return host === 'flickr.com' || host.endsWith('.flickr.com') ? 'Ver en Flickr' : 'Ver la fuente';
+};
 const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${v[format]} ${v.ancho}w`).join(', ');
 ---
 
