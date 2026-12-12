@@ -72,6 +72,12 @@ test('antes y ahora se compara con la barra y con el teclado', async ({ page }) 
   const slider = page.getByRole('slider', { name: 'Comparar antes y ahora' });
   const frame = page.locator('[data-compare]');
   await expect(frame).toHaveAttribute('style', /--pos: 50%/);
+  // Las dos ilustraciones cargan (AVIF o WebP, según el navegador)
+  for (const name of [/^Antes: ilustración/, /^Ahora: ilustración/]) {
+    const img = frame.getByRole('img', { name });
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  }
   await slider.focus();
   await page.keyboard.press('End');
   await expect(frame).toHaveAttribute('style', /--pos: 100%/);

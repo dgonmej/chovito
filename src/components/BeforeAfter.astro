@@ -1,25 +1,54 @@
 ---
 /*
  * El mismo encuadre antes y ahora: se arrastra la barra (o se usan las flechas del teclado) para ver uno u otro.
- * Mientras faltan las fotos, cada lado dice cuál irá.
+ * Cada lado es una imagen con su nombre base en /img/ ({img}-{ancho}.avif|webp); mientras falta, dice cuál irá.
  */
+interface Side {
+  label: string;
+  /** Nombre base en public/img: «antes» -> /img/antes-672.avif, /img/antes-1344.webp… */
+  img?: string;
+  alt?: string;
+}
 interface Props {
-  before: { label: string; src?: string; alt?: string };
-  after: { label: string; src?: string; alt?: string };
+  before: Side;
+  after: Side;
   caption: string;
+  /** Proporción de las imágenes, para no recortarlas: 3 / 2 por defecto */
+  ratio?: string;
 }
 
-const { before, after, caption } = Astro.props;
+const { before, after, caption, ratio = '3 / 2' } = Astro.props;
+const WIDTHS = [672, 1344];
+const srcset = (img: string, format: string) => WIDTHS.map((w) => `/img/${img}-${w}.${format} ${w}w`).join(', ');
+const sizes = '(min-width: 64rem) 56rem, 100vw';
 ---
 
 <figure class="compare" data-reveal>
-  <div class="frame" data-compare style="--pos: 50%">
-    {after.src ? <img class="layer" src={after.src} alt={after.alt ?? ''} /> : <div class="layer now" role="img" aria-label={`Ahora: ${after.label}`} />}
+  <div class="frame" data-compare style={`--pos: 50%; aspect-ratio: ${ratio}`}>
+    {
+      after.img ? (
+        <picture class="layer">
+          <source type="image/avif" srcset={srcset(after.img, 'avif')} sizes={sizes} />
+          <img src={`/img/${after.img}-${WIDTHS[WIDTHS.length - 1]}.webp`} srcset={srcset(after.img, 'webp')} sizes={sizes} alt={`Ahora: ${after.alt ?? after.label}`} loading="lazy" decoding="async" />
+        </picture>
+      ) : (
+        <div class="layer now" role="img" aria-label={`Ahora: ${after.label}`} />
+      )
+    }
     <div class="layer top">
-      {before.src ? <img src={before.src} alt={before.alt ?? ''} /> : <div class="layer then" role="img" aria-label={`Antes: ${before.label}`} />}
+      {
+        before.img ? (
+          <picture class="layer">
+            <source type="image/avif" srcset={srcset(before.img, 'avif')} sizes={sizes} />
+            <img src={`/img/${before.img}-${WIDTHS[WIDTHS.length - 1]}.webp`} srcset={srcset(before.img, 'webp')} sizes={sizes} alt={`Antes: ${before.alt ?? before.label}`} loading="lazy" decoding="async" />
+          </picture>
+        ) : (
+          <div class="layer then" role="img" aria-label={`Antes: ${before.label}`} />
+        )
+      }
     </div>
-    <span class="tag then-tag" aria-hidden="true">Antes{!before.src && <small>{before.label}</small>}</span>
-    <span class="tag now-tag" aria-hidden="true">Ahora{!after.src && <small>{after.label}</small>}</span>
+    <span class="tag then-tag" aria-hidden="true">Antes{!before.img && <small>{before.label}</small>}</span>
+    <span class="tag now-tag" aria-hidden="true">Ahora{!after.img && <small>{after.label}</small>}</span>
     <span class="divider" aria-hidden="true"></span>
   </div>
   <label class="slider">
@@ -50,7 +79,6 @@ const { before, after, caption } = Astro.props;
 
   .frame {
     position: relative;
-    aspect-ratio: 3 / 2;
     overflow: hidden;
     border: 1px solid var(--rule);
   }
