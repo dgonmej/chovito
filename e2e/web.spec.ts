@@ -101,6 +101,13 @@ test('la galería enseña las fotos del álbum con su pie, o invita a compartirl
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
   await expect(first.locator('source[type="image/avif"]')).toHaveAttribute('srcset', /^\/fotos\/.+ \d+w/);
   await expect(first.getByRole('link', { name: /^Ver la foto entera/ })).toHaveAttribute('href', /^\/fotos\/[a-f0-9]{24}-\d+\.webp$/);
+  // Las fotos con licencia Creative Commons la enlazan, junto a su fuente, como pide la licencia
+  for (const link of await gallery.locator('a[rel~="license"]').all()) {
+    await expect(link).toHaveAttribute('href', /^https:\/\/creativecommons\.org\/licenses\/[a-z-]+\/\d\.\d\/deed\.es$/);
+  }
+  for (const link of await gallery.getByRole('link', { name: /^Ver (en Flickr|la fuente):/ }).all()) {
+    await expect(link).toHaveAttribute('href', /^https:\/\//);
+  }
 });
 
 test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no puede', async ({ page }) => {
