@@ -67,9 +67,18 @@ import { chapters, intro, milestones } from '../lib/history.ts';
         {c.id === 'hoy' && (
           <div class="prose-wide">
             <BeforeAfter
-              before={{ label: 'Foto de archivo pendiente' }}
-              after={{ label: 'Foto pendiente' }}
-              caption="El mismo lugar antes de los derribos y hoy. Arrastra la barra para comparar."
+              ratio="16 / 9"
+              before={{
+                label: 'Las casas',
+                img: 'antes',
+                alt: 'ilustración de las casas blancas de Cho Vito junto a la playa de callaos, con barcas varadas, las palmeras de la ladera y las chimeneas de la central al fondo.',
+              }}
+              after={{
+                label: 'El paseo',
+                img: 'ahora',
+                alt: 'ilustración del mismo tramo de costa hoy: un paseo con barandilla y bancos sobre la playa de callaos, un muro de piedra donde estaban las casas y las mismas palmeras y chimeneas al fondo.',
+              }}
+              caption="Ilustraciones del mismo tramo de costa antes de los derribos y hoy, de Diego González, editadas con IA para igualar el encuadre. Arrastra la barra para comparar."
             />
           </div>
         )}
