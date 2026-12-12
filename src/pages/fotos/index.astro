@@ -2,7 +2,8 @@
 /*
  * Galería (CV-04): las fotos del álbum «chovito» de la biblioteca de dgonmej-api, que scripts/fotos.mjs descarga
  * al compilar. Cada una con su pie y su crédito; recortada en 3:2 alrededor de su punto de enfoque y, al pulsarla,
- * entera. Solo fotos con permiso: se eligen en el panel.
+ * entera. Solo fotos con permiso: se eligen en el panel. Si la foto tiene licencia o fuente (las de Flickr, con
+ * Creative Commons), el pie las enlaza, como pide la licencia.
  */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
@@ -14,6 +15,8 @@ type Photo = {
   titulo: string;
   alt: string;
   pie: string;
+  licenciaDetalle: string;
+  fuenteUrl: string;
   ancho: number;
   alto: number;
   posicion: string;
@@ -21,6 +24,13 @@ type Photo = {
 };
 const photos = data as Photo[];
 const sizes = '(min-width: 72rem) 22rem, (min-width: 40rem) 45vw, 100vw';
+/** «CC BY-NC-SA 2.0» → la página de esa licencia en creativecommons.org, en español */
+const licenseUrl = (detail: string) => {
+  const cc = /^CC (BY(?:-NC)?(?:-SA|-ND)?) (\d\.\d)$/.exec(detail.trim());
+  return cc ? `https://creativecommons.org/licenses/${cc[1].toLowerCase()}/${cc[2]}/deed.es` : '';
+};
+/** Nombre del sitio de la fuente para el enlace: «Ver en Flickr» o, si no se conoce, «Ver la fuente» */
+const sourceLabel = (url: string) => (new URL(url).hostname.endsWith('flickr.com') ? 'Ver en Flickr' : 'Ver la fuente');
 const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${v[format]} ${v.ancho}w`).join(', ');
 ---
 
@@ -37,10 +47,11 @@ const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${
         <ul class="gallery" aria-label="Fotos de Cho Vito">
           {photos.map((p) => {
             const largest = p.variantes[p.variantes.length - 1];
+            const license = p.licenciaDetalle && licenseUrl(p.licenciaDetalle);
             return (
               <li>
                 <figure data-reveal>
-                  <a href={largest.webp} aria-label={`Ver la foto entera: ${p.titulo || p.alt}`}>
+                  <a class="photo" href={largest.webp} aria-label={`Ver la foto entera: ${p.titulo || p.alt}`}>
                     <picture>
                       <source type="image/avif" srcset={srcset(p, 'avif')} sizes={sizes} />
                       <img
@@ -56,7 +67,28 @@ const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${
                       />
                     </picture>
                   </a>
-                  {p.pie && <figcaption>{p.pie}</figcaption>}
+                  {(p.pie || p.licenciaDetalle || p.fuenteUrl) && (
+                    <figcaption>
+                      {p.pie}
+                      {(p.licenciaDetalle || p.fuenteUrl) && (
+                        <span class="credit">
+                          {p.licenciaDetalle &&
+                            (license ? (
+                              <>
+                                Licencia <a href={license} rel="license noopener" target="_blank">{p.licenciaDetalle}</a>.
+                              </>
+                            ) : (
+                              <>{p.licenciaDetalle}.</>
+                            ))}{' '}
+                          {p.fuenteUrl && (
+                            <a href={p.fuenteUrl} rel="noopener" target="_blank" aria-label={`${sourceLabel(p.fuenteUrl)}: ${p.titulo || p.alt}`}>
+                              {sourceLabel(p.fuenteUrl)}
+                            </a>
+                          )}
+                        </span>
+                      )}
+                    </figcaption>
+                  )}
                 </figure>
               </li>
             );
@@ -89,7 +121,7 @@ const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${
     margin: 0;
   }
 
-  a {
+  .photo {
     display: block;
   }
 
@@ -116,6 +148,16 @@ const srcset = (p: Photo, format: 'avif' | 'webp') => p.variantes.map((v) => `${
     font-family: var(--font-sans);
     font-size: var(--ui-font-size-footnote);
     line-height: 1.45;
+  }
+
+  .credit {
+    display: block;
+  }
+
+  .credit a {
+    color: inherit;
+    text-decoration-color: var(--stone);
+    text-underline-offset: 0.15em;
   }
 
   .empty {

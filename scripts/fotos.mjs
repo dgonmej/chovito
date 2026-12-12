@@ -19,6 +19,8 @@ const VARIANT = /^\/api\/fotos\/([a-f0-9]{24}-\d{2,4}\.(avif|webp))$/;
 /** Las variantes pesan menos de 300 KB; con margen */
 const MAX_BYTES = 2 * 1024 * 1024;
 const POSITION = /^\d{1,3}% \d{1,3}%$/;
+/** Fotos que se descargan a la vez */
+const PARALLEL = 8;
 
 /** Cabecera de cada formato: «RIFF....WEBP» y la caja «ftyp» con la marca avif */
 const looksLike = (buf, format) =>
@@ -27,6 +29,15 @@ const looksLike = (buf, format) =>
     : buf.subarray(4, 8).toString('latin1') === 'ftyp' && /avi[fs]/.test(buf.subarray(8, 32).toString('latin1'));
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+/** Enlace a la fuente: solo https y de un tamaño razonable; si no, ninguno */
+const link = (v) => {
+  if (typeof v !== 'string' || v.length > 255) return '';
+  try {
+    return new URL(v).protocol === 'https:' ? v : '';
+  } catch {
+    return '';
+  }
+};
 const size = (v) => {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1 || n > 10000) throw new Error(`Medida no válida: ${v}`);
@@ -55,24 +66,36 @@ async function fromLibrary() {
   const res = await fetch(`${API}/api/publico/albumes/${ALBUM}`);
   if (!res.ok) throw new Error(`No se pudo leer el álbum «${ALBUM}»: ${res.status}`);
   const album = await res.json();
-  const photos = [];
-  for (const p of album.fotos) {
+  /** Una foto con sus variantes descargadas */
+  const fetchPhoto = async (p) => {
     const variantes = [];
     if (!/^[a-f0-9]{24}$/.test(p.id)) throw new Error(`Id de foto no válido: ${p.id}`);
     for (const v of p.variantes) variantes.push({ ancho: size(v.ancho), avif: await download(v.avif), webp: await download(v.webp) });
     if (!variantes.length) throw new Error(`La foto ${p.id} no tiene variantes`);
     // Solo lo que usa la página, con su forma comprobada (el encuadre va en un atributo style)
-    photos.push({
+    return {
       id: p.id,
       titulo: text(p.titulo, 160),
       alt: text(p.alt, 300),
       pie: text(p.pie, 600),
+      licenciaDetalle: text(p.licenciaDetalle, 200),
+      fuenteUrl: link(p.fuenteUrl),
       ancho: size(p.ancho),
       alto: size(p.alto),
       posicion: POSITION.test(p.posicion) ? p.posicion : '50% 50%',
       variantes,
-    });
-  }
+    };
+  };
+  // Varias fotos a la vez (cientos de archivos uno a uno tardan minutos), sin perder el orden del álbum
+  const photos = new Array(album.fotos.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < album.fotos.length) {
+      const i = next++;
+      photos[i] = await fetchPhoto(album.fotos[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
   return photos;
 }
 

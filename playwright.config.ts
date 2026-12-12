@@ -20,6 +20,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/`,
     // Siempre la versión recién compilada
     reuseExistingServer: false,
-    timeout: 120_000,
+    // La compilación descarga antes las fotos de la galería (cientos de archivos)
+    timeout: 300_000,
   },
 });
