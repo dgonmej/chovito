@@ -1,0 +1,63 @@
+---
+/* El poblado en 3D: una reconstrucción artística a partir de una fotografía aérea, que se puede recorrer */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+---
+
+<Base title="El poblado en 3D" description="Una reconstrucción en tres dimensiones de Cho Vito a partir de una fotografía aérea: las casas, la costa volcánica y el mar, para recorrerla desde el aire, desde la costa o desde el mar.">
+  <PageHead
+    label="El poblado"
+    title="Cho Vito en tres dimensiones"
+    lead="Una reconstrucción a partir de una fotografía aérea del poblado. Gira la vista, acércate a las casas o míralo desde el mar."
+  />
+
+  <figure class="stage" aria-labelledby="nota-3d">
+    <div class="scene" data-scene-3d>
+      <noscript><p class="fallback">La reconstrucción en 3D necesita JavaScript.</p></noscript>
+    </div>
+  </figure>
+
+  <div class="wrap">
+    <section class="prose note" id="nota-3d">
+      <p>
+        Es una reconstrucción artística, no un plano exacto. Las casas, sus alturas y sus colores se han dibujado mirando la
+        foto; donde la foto no deja ver, se ha completado con casas sencillas del mismo tipo. Si viviste en Cho Vito y ves algo que
+        no era así, <a href="/tus-fotos/">cuéntanoslo</a>: con más fotos y recuerdos se irá corrigiendo.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .stage {
+    margin: 0 0 var(--ui-space-8);
+    border-block: 1px solid var(--rule);
+  }
+
+  .scene {
+    height: clamp(26rem, 72svh, 52rem);
+  }
+
+  .fallback {
+    margin: 0;
+    padding: var(--ui-space-8) var(--ui-space-5);
+    text-align: center;
+  }
+
+  .note {
+    margin-bottom: var(--ui-space-8);
+    color: var(--ink-soft);
+  }
+</style>
+
+<script>
+  // El módulo (y Three.js) se carga aparte, para que la página aparezca enseguida
+  const container = document.querySelector<HTMLElement>('[data-scene-3d]');
+  if (container) {
+    const { mountChoVito } = await import('../../reconstruction/index.ts');
+    const scene = mountChoVito(container);
+    addEventListener('pagehide', (event) => {
+      if (!event.persisted) scene.dispose();
+    });
+  }
+</script>

@@ -9,3 +9,4 @@ Web histórica de Cho Vito, el poblado marinero de Las Caletillas (Candelaria). 
 - Fotos y testimonios, solo con permiso y con su crédito. Enlazar a los medios, no copiar sus textos.
 - Si algo guarda datos (el formulario, en la fase 2), añadirlo a la página legal de portfolio.
 - Despliegue: automático al fusionar en `main`.
+- Reconstrucción 3D (`src/reconstruction/`, Three.js): módulo independiente, sin depender del resto de la web. Lo leído de la foto está en `layout.ts`; detalle en `docs/reconstruccion-3d.md`. Probar cambios visuales también en WebKit.

@@ -1,10 +1,10 @@
 /*
  * Cada página carga sin errores y sin desbordar a lo ancho, en móvil, tableta y escritorio, en claro y en oscuro;
- * el recorrido, la comparación de antes y ahora y el formulario de fotos funcionan.
+ * el recorrido, la comparación de antes y ahora, la reconstrucción en 3D y el formulario de fotos funcionan.
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/la-ley/', '/el-poblado/', '/tus-fotos/', '/fuentes/'];
+const PAGES = ['/', '/la-ley/', '/el-poblado/', '/reconstruccion/', '/tus-fotos/', '/fuentes/'];
 const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico', '/og.png', '/mark.svg', '/site.webmanifest', '/404.html'];
 const WIDTHS = [320, 375, 768, 1280];
 const SCHEMES = ['light', 'dark'] as const;
@@ -78,6 +78,31 @@ test('antes y ahora se compara con la barra y con el teclado', async ({ page }) 
   await expect(slider).toHaveAttribute('aria-valuetext', 'Solo antes');
   await page.keyboard.press('Home');
   await expect(slider).toHaveAttribute('aria-valuetext', 'Solo ahora');
+});
+
+test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no puede', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/reconstruccion/');
+  const scene = page.getByRole('region', { name: 'Reconstrucción en 3D de Cho Vito' });
+  await expect(scene).toBeVisible();
+  // Sin WebGL 2 (algunos navegadores sin tarjeta gráfica) se avisa en lugar de dibujar
+  const unsupported = scene.getByText('necesita WebGL 2');
+  const views = scene.getByRole('group', { name: 'Vistas' });
+  await expect(unsupported.or(views.getByRole('button', { name: 'Vista aérea' }))).toBeVisible({ timeout: 30_000 });
+  if (await unsupported.isVisible()) return;
+  await expect(scene.getByRole('status')).toHaveCount(0, { timeout: 30_000 });
+  await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'true');
+  await views.getByRole('button', { name: 'Desde el mar' }).click();
+  await expect(views.getByRole('button', { name: 'Desde el mar' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'false');
+  const water = scene.getByRole('button', { name: 'Movimiento del mar' });
+  const before = await water.getAttribute('aria-pressed');
+  await water.click();
+  await expect(water).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+  await scene.getByRole('button', { name: 'Volver a la vista inicial' }).click();
+  await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
 });
 
 test('el formulario de fotos avisa de lo que falta y no envía nada todavía', async ({ page }) => {

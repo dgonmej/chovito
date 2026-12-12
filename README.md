@@ -9,6 +9,8 @@ npm install
 npm run dev        # http://localhost:4333
 npm run check      # tipos
 npm run test:e2e   # compila y prueba todas las páginas en 4 anchos, claro y oscuro (npx playwright install webkit la primera vez)
+npm run ejemplo:3d   # la reconstrucción 3D sola, en una página de ejemplo (http://localhost:4334/examples/html/)
+npm run compilar:3d  # la reconstrucción 3D como módulo suelto para otras webs (dist-reconstruccion/chovito-3d.js)
 ```
 
 ## Cómo está hecha
@@ -18,7 +20,10 @@ npm run test:e2e   # compila y prueba todas las páginas en 4 anchos, claro y os
 - `src/lib/site.ts`: datos comunes y el menú.
 - `src/styles/global.css`: el tema. Papel, tinta, sepia y gris de mar; Newsreader (servida desde la propia web) para narrar y la letra del sistema para rótulos; esquinas rectas. Todos los pares cumplen WCAG AA en claro y en oscuro.
 - `src/components/`: la cabecera y el pie, `Photo.astro` (foto con pie de archivo, o el hueco mientras falta), `BeforeAfter.astro` (antes y ahora con una barra) y `SourceLinks.astro` (las fuentes de cada bloque).
-- `src/pages/`: la historia (`index.astro`), la ley explicada, el poblado, el formulario de fotos (solo maquetado: no envía nada todavía) y las fuentes.
+- `src/pages/`: la historia (`index.astro`), la ley explicada, el poblado, el poblado en 3D, el formulario de fotos (solo maquetado: no envía nada todavía) y las fuentes.
+- `src/reconstruction/`: la reconstrucción 3D del poblado con Three.js, un módulo independiente que se monta con
+  `mountChoVito(contenedor)`. Cómo se usa, cómo está hecha y cómo personalizarla: [`docs/reconstruccion-3d.md`](docs/reconstruccion-3d.md).
+  Ejemplos de integración en HTML y Angular en `examples/`.
 
 La web sigue el modo claro u oscuro del sistema y no guarda nada en el navegador.
 

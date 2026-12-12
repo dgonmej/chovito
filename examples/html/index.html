@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  Ejemplo de integración en una página cualquiera: npm run ejemplo:3d
+  En otra web, copia dist-reconstruccion/chovito-3d.js (npm run compilar:3d) y cambia la ruta del import.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cho Vito en 3D: ejemplo de integración</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, serif;
+        background: #f3eee4;
+        color: #2b2925;
+      }
+
+      main {
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem;
+      }
+
+      /* El módulo ocupa el tamaño de su contenedor: basta con darle una altura */
+      #cho-vito {
+        height: min(70vh, 40rem);
+        border: 1px solid #d3c9b6;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      button {
+        min-height: 44px;
+        padding: 0 1rem;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cho Vito en 3D</h1>
+      <p>La escena, dentro de una sección normal de una página. Los botones de abajo usan la API del módulo.</p>
+
+      <div id="cho-vito"></div>
+
+      <div class="controls">
+        <button type="button" data-view="aerial">Vista aérea</button>
+        <button type="button" data-view="sea">Desde el mar</button>
+        <button type="button" data-action="unmount">Desmontar</button>
+        <button type="button" data-action="mount">Montar de nuevo</button>
+      </div>
+    </main>
+
+    <script type="module">
+      // En otra web: import { mountChoVito } from './chovito-3d.js';
+      import { mountChoVito } from '/src/reconstruction/index.ts';
+
+      const container = document.getElementById('cho-vito');
+      let scene = mountChoVito(container, { quality: 'auto', initialView: 'aerial' });
+      scene.ready.then((ok) => console.info(ok ? 'Escena lista' : 'Este navegador no puede mostrarla'));
+
+      document.querySelector('.controls').addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.view) scene?.setView(button.dataset.view);
+        if (button.dataset.action === 'unmount') {
+          scene?.dispose();
+          scene = null;
+        }
+        if (button.dataset.action === 'mount' && !scene) scene = mountChoVito(container);
+      });
+    </script>
+  </body>
+</html>
