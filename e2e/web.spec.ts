@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/la-ley/', '/el-poblado/', '/reconstruccion/', '/tus-fotos/', '/fuentes/'];
+const PAGES = ['/', '/la-ley/', '/el-poblado/', '/fotos/', '/reconstruccion/', '/tus-fotos/', '/fuentes/'];
 const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico', '/og.png', '/mark.svg', '/site.webmanifest', '/404.html'];
 const WIDTHS = [320, 375, 768, 1280];
 const SCHEMES = ['light', 'dark'] as const;
@@ -84,6 +84,23 @@ test('antes y ahora se compara con la barra y con el teclado', async ({ page }) 
   await expect(slider).toHaveAttribute('aria-valuetext', 'Solo antes');
   await page.keyboard.press('Home');
   await expect(slider).toHaveAttribute('aria-valuetext', 'Solo ahora');
+});
+
+test('la galería enseña las fotos del álbum con su pie, o invita a compartirlas si aún no hay', async ({ page }) => {
+  await page.goto('/fotos/');
+  const gallery = page.getByRole('list', { name: 'Fotos de Cho Vito' });
+  if (!(await gallery.isVisible())) {
+    await expect(page.getByRole('heading', { name: 'Todavía no hay fotos' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /nos gustaría conocerla/ })).toHaveAttribute('href', '/tus-fotos/');
+    return;
+  }
+  const first = gallery.getByRole('listitem').first();
+  await first.scrollIntoViewIfNeeded();
+  const img = first.getByRole('img');
+  await expect(img).toHaveAttribute('alt', /\S/);
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  await expect(first.locator('source[type="image/avif"]')).toHaveAttribute('srcset', /^\/fotos\/.+ \d+w/);
+  await expect(first.getByRole('link', { name: /^Ver la foto entera/ })).toHaveAttribute('href', /^\/fotos\/[a-f0-9]{24}-\d+\.webp$/);
 });
 
 test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no puede', async ({ page }) => {

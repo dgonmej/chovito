@@ -11,6 +11,7 @@ export const nav = [
   { href: '/', label: 'Historia' },
   { href: '/la-ley/', label: 'La ley' },
   { href: '/el-poblado/', label: 'El poblado' },
+  { href: '/fotos/', label: 'Fotos' },
   { href: '/reconstruccion/', label: 'En 3D' },
   { href: '/tus-fotos/', label: 'Tus fotos' },
   { href: '/fuentes/', label: 'Fuentes' },
