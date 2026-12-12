@@ -1,0 +1,130 @@
+---
+/* La Ley de Costas y su aplicación en Cho Vito, explicadas en sencillo y sin opinión */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import SourceLinks from '../../components/SourceLinks.astro';
+
+const steps = [
+  {
+    title: 'Qué es la Ley de Costas',
+    body: [
+      'La Ley 22/1988, de 28 de julio, de Costas, declara que la orilla del mar es de todos: forma parte del dominio público marítimo-terrestre, que no puede ser de nadie en particular. Junto a esa franja fija además una zona de protección en la que no se puede construir vivienda nueva.',
+      'La ley se aprobó cuando muchas casas de la costa llevaban décadas en pie. Para ellas preveía reglas de transición, que dependían de cómo estuviera clasificado el suelo y de si la casa quedaba dentro o fuera del dominio público.',
+    ],
+  },
+  {
+    title: 'Qué es el deslinde',
+    body: [
+      'El deslinde es la línea que traza el Estado para marcar dónde termina el dominio público. Lo que queda del lado del mar es de todos; lo que queda del lado de tierra puede ser privado, con las limitaciones de la zona de protección.',
+      'Cuando un deslinde nuevo deja dentro una casa que antes quedaba fuera, el terreno pasa a ser de dominio público, y lo construido queda a lo que la ley disponga para su caso.',
+    ],
+  },
+  {
+    title: 'Cómo se aplicó en Cho Vito',
+    body: [
+      'Según los vecinos, el deslinde de 1969 dejaba sus casas fuera del dominio público, y el que se aprobó en 2001 las dejó dentro. Sostenían que el nuevo deslinde se había retranqueado sin justificación, y que tenían escrituras, cédulas de habitabilidad y recibos de impuestos de sus casas.',
+      'Según el Gobierno de Canarias, cuando entró en vigor la ley en 1988 aquellos terrenos no estaban clasificados como urbanos, sino como suelo no urbanizable. Esa clasificación pesó en el caso: las reglas de transición de la ley eran más favorables para el suelo urbano.',
+      'En 1998, el convenio de obras en la costa entre el Estado y el Gobierno de Canarias incluyó el proyecto de un paseo y la demolición del poblado.',
+    ],
+  },
+  {
+    title: 'Qué dijeron los tribunales',
+    body: [
+      'Los vecinos recurrieron el deslinde. A comienzos de 2011, la Audiencia Nacional dio la razón a la Administración y reprochó a los vecinos no haber aportado pruebas suficientes.',
+      'En mayo de 2012, el Tribunal Supremo no admitió el recurso de casación: el valor de los terrenos y de las casas no llegaba a los 150.000 euros que la ley exigía entonces para que el Supremo estudiara un caso. La sentencia de la Audiencia Nacional quedó firme.',
+    ],
+  },
+  {
+    title: 'Lo que siguió abierto',
+    body: [
+      'Los vecinos llevaron su caso a la Comisión de Peticiones del Parlamento Europeo. En 2016, una crónica habló de un pronunciamiento europeo favorable a los afectados, pero no citaba ninguna resolución concreta y no hemos podido localizarla. Si alguien la tiene, nos gustaría enlazarla.',
+      'En 2013 la Ley de Costas se reformó, con la Ley 2/2013. La reforma llegó después de los derribos y no cambió lo ocurrido en Cho Vito.',
+    ],
+  },
+];
+---
+
+<Base title="La ley, explicada" description="Qué es la Ley de Costas, qué es un deslinde y cómo se aplicaron en Cho Vito, explicado en sencillo y con las fuentes.">
+  <PageHead
+    label="La ley, explicada"
+    title="Una línea en la orilla"
+    lead="Cho Vito desapareció por una línea trazada sobre un plano. Aquí se explica qué es esa línea y cómo se llegó a los derribos, sin opinar: con lo que dicen la ley, los tribunales y las partes."
+  />
+
+  <div class="wrap">
+    <ol class="steps">
+      {
+        steps.map((s, i) => (
+          <li data-reveal>
+            <p class="label">{i + 1}</p>
+            <h2>{s.title}</h2>
+            <div class="prose">
+              {s.body.map((p) => (
+                <p>{p}</p>
+              ))}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <aside class="prose official" aria-labelledby="oficial">
+      <h2 id="oficial" class="label">Textos oficiales</h2>
+      <ul>
+        <li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-1988-18762" rel="noopener">Ley 22/1988, de 28 de julio, de Costas</a> (BOE)</li>
+        <li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2013-5670" rel="noopener">Ley 2/2013, de 29 de mayo, de protección y uso sostenible del litoral</a> (BOE)</li>
+      </ul>
+      <p class="note">Las sentencias de la Audiencia Nacional y del Tribunal Supremo se enlazarán cuando se localicen en el buscador del Poder Judicial.</p>
+    </aside>
+
+    <div class="prose">
+      <SourceLinks ids={['eldiario-2012-mayo', 'da-2012-octubre', 'tw-2021', 'da-2012-noviembre', 'da-2016']} />
+    </div>
+  </div>
+</Base>
+
+<style>
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    padding-block: var(--ui-space-6) var(--ui-space-4);
+    border-top: 1px solid var(--rule);
+  }
+
+  .steps li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .steps h2 {
+    margin: var(--ui-space-1) 0 var(--ui-space-4);
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem);
+  }
+
+  .official {
+    margin-top: var(--ui-space-8);
+    padding: var(--ui-space-5);
+    background: var(--paper-deep);
+    border-left: 2px solid var(--sea);
+  }
+
+  .official ul {
+    margin: var(--ui-space-2) 0;
+    padding-left: 1.1em;
+  }
+
+  .official li {
+    padding-block: var(--ui-space-1);
+  }
+
+  .note {
+    margin: 0;
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+</style>

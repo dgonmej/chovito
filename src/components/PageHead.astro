@@ -1,0 +1,32 @@
+---
+/* Cabecera de las páginas interiores: rótulo, título y entradilla */
+interface Props {
+  label: string;
+  title: string;
+  lead?: string;
+}
+
+const { label, title, lead } = Astro.props;
+---
+
+<header class="wrap head">
+  <p class="label">{label}</p>
+  <h1 class="page-title">{title}</h1>
+  {lead && <p class="lead prose">{lead}</p>}
+</header>
+
+<style>
+  .head {
+    padding-block: clamp(2.5rem, 6vw, 5rem) var(--ui-space-6);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: var(--ui-space-8);
+  }
+
+  h1 {
+    margin-top: var(--ui-space-3);
+  }
+
+  .lead {
+    margin: var(--ui-space-4) 0 0;
+  }
+</style>

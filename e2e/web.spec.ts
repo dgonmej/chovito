@@ -1,0 +1,106 @@
+/*
+ * Cada página carga sin errores y sin desbordar a lo ancho, en móvil, tableta y escritorio, en claro y en oscuro;
+ * el recorrido, la comparación de antes y ahora y el formulario de fotos funcionan.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+const PAGES = ['/', '/la-ley/', '/el-poblado/', '/tus-fotos/', '/fuentes/'];
+const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.svg', '/404.html'];
+const WIDTHS = [320, 375, 768, 1280];
+const SCHEMES = ['light', 'dark'] as const;
+
+/** Lo que sobresale a lo ancho (0 si nada) y el elemento responsable, para el mensaje de error */
+async function overflow(page: Page) {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const excess = document.documentElement.scrollWidth - width;
+    if (excess <= 0) return { excess: 0, culprit: '' };
+    const culprit = [...document.querySelectorAll('body *')].find((el) => el.getBoundingClientRect().right > width + 1);
+    const describe = (el: Element) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.classList.length ? `.${[...el.classList].join('.')}` : ''}`;
+    return { excess, culprit: culprit ? describe(culprit) : '' };
+  });
+}
+
+for (const scheme of SCHEMES)
+  for (const width of WIDTHS)
+    test(`las páginas a ${width} px en ${scheme === 'light' ? 'claro' : 'oscuro'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 800 });
+      const errors: string[] = [];
+      page.on('console', (m) => m.type() === 'error' && errors.push(`${page.url()}: ${m.text()}`));
+      page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
+      for (const path of PAGES) {
+        const res = await page.goto(path);
+        expect(res?.status(), path).toBe(200);
+        await expect(page.locator('main')).toBeVisible();
+        await expect(page.locator('h1')).toHaveCount(1);
+        const { excess, culprit } = await overflow(page);
+        expect(excess, `${path} desborda ${excess} px por ${culprit}`).toBe(0);
+      }
+      expect(errors).toEqual([]);
+    });
+
+test('los archivos que genera la web responden', async ({ request }) => {
+  for (const path of FILES) expect((await request.get(path)).status(), path).toBe(200);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const path of PAGES) expect(sitemap).toContain(`https://chovito.dgonmej.com${path}`);
+});
+
+test('el menú marca la sección en la que se está', async ({ page }) => {
+  await page.goto('/la-ley/');
+  const nav = page.getByRole('navigation', { name: 'Secciones' });
+  await expect(nav.getByRole('link', { name: 'La ley' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Historia' })).not.toHaveAttribute('aria-current');
+  await nav.getByRole('link', { name: 'Fuentes' }).click();
+  await expect(page).toHaveURL(/\/fuentes\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lo que se publicó');
+});
+
+test('el índice lleva a cada capítulo, y cada capítulo cita sus fuentes', async ({ page }) => {
+  await page.goto('/');
+  const index = page.getByRole('navigation', { name: 'El recorrido' }).getByRole('link');
+  await expect(index).toHaveCount(6);
+  await index.nth(4).click();
+  await expect(page).toHaveURL(/#los-derribos$/);
+  await expect(page.getByRole('heading', { name: 'Los derribos' })).toBeInViewport();
+  for (const id of ['el-mar', 'la-vida', 'la-ley', 'la-lucha', 'los-derribos', 'hoy'])
+    expect(await page.locator(`#${id} a[href^="https://"]`).count(), id).toBeGreaterThan(0);
+});
+
+test('antes y ahora se compara con la barra y con el teclado', async ({ page }) => {
+  await page.goto('/#hoy');
+  const slider = page.getByRole('slider', { name: 'Comparar antes y ahora' });
+  const frame = page.locator('[data-compare]');
+  await expect(frame).toHaveAttribute('style', /--pos: 50%/);
+  await slider.focus();
+  await page.keyboard.press('End');
+  await expect(frame).toHaveAttribute('style', /--pos: 100%/);
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Solo antes');
+  await page.keyboard.press('Home');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Solo ahora');
+});
+
+test('el formulario de fotos avisa de lo que falta y no envía nada todavía', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => r.method() === 'POST' && requests.push(r.url()));
+  await page.goto('/tus-fotos/');
+  await page.getByRole('button', { name: 'Enviar las fotos' }).click();
+  await expect(page.getByText('Escribe tu nombre.')).toBeVisible();
+  await expect(page.getByText('Elige al menos una foto.')).toBeVisible();
+  await expect(page.getByLabel('Tu nombre')).toBeFocused();
+  await expect(page.getByLabel('Tu nombre')).toHaveAttribute('aria-invalid', 'true');
+
+  await page.getByLabel('Tu nombre').fill('Ana');
+  await expect(page.getByText('Escribe tu nombre.')).toBeHidden();
+  await page.getByLabel('Correo o teléfono').fill('ana@example.com');
+  await page.getByLabel('Fotos').setInputFiles({ name: 'casa.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('foto') });
+  await page.getByLabel(/tengo permiso/).check();
+  await page.getByRole('button', { name: 'Enviar las fotos' }).click();
+  await expect(page.getByRole('status')).toContainText('todavía no está activo');
+  expect(requests).toEqual([]);
+});
+
+test('una dirección que no existe da la página 404', async ({ page }) => {
+  await page.goto('/no-existe/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aquí no hay nada');
+});

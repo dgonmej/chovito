@@ -1,0 +1,146 @@
+---
+/*
+ * El mismo encuadre antes y ahora: se arrastra la barra (o se usan las flechas del teclado) para ver uno u otro.
+ * Mientras faltan las fotos, cada lado dice cuál irá.
+ */
+interface Props {
+  before: { label: string; src?: string; alt?: string };
+  after: { label: string; src?: string; alt?: string };
+  caption: string;
+}
+
+const { before, after, caption } = Astro.props;
+---
+
+<figure class="compare" data-reveal>
+  <div class="frame" data-compare style="--pos: 50%">
+    {after.src ? <img class="layer" src={after.src} alt={after.alt ?? ''} /> : <div class="layer now" role="img" aria-label={`Ahora: ${after.label}`} />}
+    <div class="layer top">
+      {before.src ? <img src={before.src} alt={before.alt ?? ''} /> : <div class="layer then" role="img" aria-label={`Antes: ${before.label}`} />}
+    </div>
+    <span class="tag then-tag" aria-hidden="true">Antes{!before.src && <small>{before.label}</small>}</span>
+    <span class="tag now-tag" aria-hidden="true">Ahora{!after.src && <small>{after.label}</small>}</span>
+    <span class="divider" aria-hidden="true"></span>
+  </div>
+  <label class="slider">
+    <span class="visually-hidden">Comparar antes y ahora</span>
+    <input type="range" min="0" max="100" value="50" step="1" aria-valuetext="Mitad y mitad" />
+  </label>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('.compare')) {
+    const frame = figure.querySelector<HTMLElement>('[data-compare]')!;
+    const input = figure.querySelector('input')!;
+    const update = () => {
+      const value = Number(input.value);
+      frame.style.setProperty('--pos', `${value}%`);
+      input.setAttribute('aria-valuetext', value <= 5 ? 'Solo ahora' : value >= 95 ? 'Solo antes' : `${value} % antes`);
+    };
+    input.addEventListener('input', update);
+    update();
+  }
+</script>
+
+<style>
+  .compare {
+    margin: var(--ui-space-8) 0;
+  }
+
+  .frame {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: grid;
+    place-items: center;
+  }
+
+  .layer img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .top {
+    clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+  }
+
+  .then {
+    background: #8c877e;
+    color: #f3eee4;
+  }
+
+  .now {
+    background: var(--paper-deep);
+    color: var(--ui-color-text-muted);
+  }
+
+  /* Rótulos en las esquinas, para que no se pisen al mover la barra */
+  .tag {
+    position: absolute;
+    top: var(--ui-space-3);
+    display: grid;
+    max-width: 42%;
+    padding: var(--ui-space-1) var(--ui-space-2);
+    background: rgb(243 238 228 / 0.9);
+    color: #2b2925;
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-caption);
+    line-height: 1.3;
+  }
+
+  .tag small {
+    color: #635d52;
+    font-size: inherit;
+  }
+
+  .then-tag {
+    left: var(--ui-space-3);
+  }
+
+  .now-tag {
+    right: var(--ui-space-3);
+    text-align: right;
+  }
+
+  .divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--pos);
+    width: 1px;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px rgb(43 41 37 / 0.35);
+  }
+
+  .slider {
+    display: block;
+    margin-top: var(--ui-space-2);
+  }
+
+  input[type='range'] {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--sea);
+    cursor: ew-resize;
+  }
+
+  figcaption {
+    padding-left: var(--ui-space-2);
+    border-left: 2px solid var(--stone);
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+</style>

@@ -1,0 +1,40 @@
+# Cho Vito
+
+Web de [chovito.dgonmej.com](https://chovito.dgonmej.com): la historia de Cho Vito, el poblado marinero de Las Caletillas
+(Candelaria, Tenerife) derribado entre 2008 y 2012 en aplicación de la Ley de Costas. Estática, con [Astro](https://astro.build)
+y los componentes de [dgonmej-ui](https://ui.dgonmej.com) con un tema propio.
+
+```bash
+npm install
+npm run dev        # http://localhost:4333
+npm run check      # tipos
+npm run test:e2e   # compila y prueba todas las páginas en 4 anchos, claro y oscuro (npx playwright install webkit la primera vez)
+```
+
+## Cómo está hecha
+
+- `src/lib/history.ts`: la entrada, los seis capítulos del recorrido y las fechas. Cada capítulo dice de qué fuentes sale.
+- `src/lib/sources.ts`: lo publicado que usa la web (noticias, opinión y textos de asociaciones, marcados como tales).
+- `src/lib/site.ts`: datos comunes y el menú.
+- `src/styles/global.css`: el tema. Papel, tinta, sepia y gris de mar; Newsreader (servida desde la propia web) para narrar y la letra del sistema para rótulos; esquinas rectas. Todos los pares cumplen WCAG AA en claro y en oscuro.
+- `src/components/`: la cabecera y el pie, `Photo.astro` (foto con pie de archivo, o el hueco mientras falta), `BeforeAfter.astro` (antes y ahora con una barra) y `SourceLinks.astro` (las fuentes de cada bloque).
+- `src/pages/`: la historia (`index.astro`), la ley explicada, el poblado, el formulario de fotos (solo maquetado: no envía nada todavía) y las fuentes.
+
+La web sigue el modo claro u oscuro del sistema y no guarda nada en el navegador.
+
+## Al clonar el repositorio
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Activa la comprobación del `package-lock.json` en Linux (con Docker) antes de subir.
+
+## Despliegue
+
+Al fusionar en `main`, «Comprobar» prueba la web y, si pasa, «Desplegar» la sube a `/srv/apps/chovito`. La configuración de
+nginx está en `deploy/`.
+
+## Licencia
+
+El código es MIT. Los textos de esta web y las fotografías no lo son: las fotos son de sus autores y familias, y los artículos enlazados, de sus medios.

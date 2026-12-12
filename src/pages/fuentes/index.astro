@@ -1,0 +1,103 @@
+---
+/* Todo lo publicado que usa la web, de lo más antiguo a lo más reciente, enlazado */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { longDate, sourceList } from '../../lib/sources.ts';
+import { site } from '../../lib/site.ts';
+
+const kinds = { noticia: 'Noticia', opinión: 'Opinión', asociación: 'Asociación de afectados' } as const;
+const years = [...new Set(sourceList.map(([, s]) => s.date.slice(0, 4)))];
+---
+
+<Base title="Fuentes" description="Las noticias, artículos y textos publicados sobre Cho Vito que usa esta web, enlazados y ordenados por fecha.">
+  <PageHead
+    label="Fuentes"
+    title="Lo que se publicó"
+    lead="Todo lo que cuenta esta web sale de aquí. Se enlaza a cada medio, sin copiar sus textos. Se indica cuándo un texto es de opinión o de una asociación de afectados, para que se lea como tal."
+  />
+
+  <div class="wrap">
+    {
+      years.map((year) => (
+        <section class="year" aria-labelledby={`y${year}`} data-reveal>
+          <h2 id={`y${year}`}>{year}</h2>
+          <ul>
+            {sourceList
+              .filter(([, s]) => s.date.startsWith(year))
+              .map(([, s]) => (
+                <li>
+                  <p class="label">
+                    <time datetime={s.date}>{longDate(s.date)}</time> · {kinds[s.kind]}
+                    {'lang' in s && ' · En inglés'}
+                  </p>
+                  <a href={s.url} hreflang={'lang' in s ? s.lang : 'es'} rel="noopener">
+                    {s.title}
+                  </a>
+                  <p class="outlet">{s.outlet}</p>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <p class="prose more" data-reveal>
+      ¿Falta algo? Si conoces otra noticia, un vídeo o un documento sobre Cho Vito, escribe a <a href={`mailto:${site.email}`}>{site.email}</a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .year {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--ui-space-4);
+    padding-block: var(--ui-space-6);
+    border-top: 1px solid var(--rule);
+  }
+
+  .year:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  h2 {
+    font-size: 1.6rem;
+    color: var(--sepia);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: var(--measure);
+  }
+
+  li + li {
+    margin-top: var(--ui-space-5);
+  }
+
+  li a {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .outlet {
+    margin: var(--ui-space-1) 0 0;
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+
+  .more {
+    margin-top: var(--ui-space-8);
+  }
+
+  @media (max-width: 559px) {
+    .year {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--ui-space-2);
+    }
+  }
+</style>

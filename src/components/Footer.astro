@@ -1,0 +1,58 @@
+---
+/* Pie: el sentido de la web, la autoría y la página legal común de dgonmej.com */
+import pkg from '../../package.json';
+import { site } from '../lib/site.ts';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap inner">
+    <p class="memory">En memoria de las familias de Cho Vito.</p>
+    <p class="meta">
+      <span>v{pkg.version}</span>
+      <span>© {year} {site.author}</span>
+      <a href={site.legal}>Legal y privacidad</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: calc(var(--ui-space-8) * 3);
+    border-top: 1px solid var(--rule);
+  }
+
+  .inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2) var(--ui-space-6);
+    padding-block: var(--ui-space-6) calc(var(--ui-space-8) + env(safe-area-inset-bottom));
+  }
+
+  .memory {
+    margin: 0;
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--ui-space-4);
+    margin: 0;
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+
+  .meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+  }
+</style>

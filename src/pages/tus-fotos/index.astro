@@ -1,0 +1,244 @@
+---
+/*
+ * Envía tus fotos. En la fase 1 el formulario solo está maquetado: comprueba los campos, pero no envía ni guarda nada.
+ * En la fase 2 llegará al panel de dgonmej-api para revisarlo antes de publicar (y entonces irá en la página legal).
+ */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { site } from '../../lib/site.ts';
+---
+
+<Base title="Tus fotos" description="¿Tienes fotos, documentos o recuerdos de Cho Vito? Ayúdanos a completar su historia.">
+  <PageHead
+    label="Tus fotos"
+    title="Ayúdanos a completar la historia"
+    lead="Muchas fotos de Cho Vito están en álbumes familiares. Si guardas alguna, o un documento, o un recuerdo que quieras contar, nos gustaría conocerlo. Nada se publica sin revisarlo antes contigo."
+  />
+
+  <div class="wrap layout">
+    <form class="form" novalidate data-photo-form>
+      <div class="field">
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" name="nombre" autocomplete="name" required />
+        <p class="error" id="nombre-error" hidden>Escribe tu nombre.</p>
+      </div>
+      <div class="field">
+        <label for="contacto">Correo o teléfono</label>
+        <input id="contacto" name="contacto" autocomplete="email" required aria-describedby="contacto-ayuda" />
+        <p class="help" id="contacto-ayuda">Solo para hablar contigo sobre las fotos. No se publica.</p>
+        <p class="error" id="contacto-error" hidden>Escribe un correo o un teléfono para poder contestarte.</p>
+      </div>
+      <div class="field">
+        <label for="fotos">Fotos</label>
+        <input id="fotos" name="fotos" type="file" accept="image/*" multiple required />
+        <p class="error" id="fotos-error" hidden>Elige al menos una foto.</p>
+      </div>
+      <div class="field">
+        <label for="descripcion">Qué se ve y de cuándo es</label>
+        <textarea id="descripcion" name="descripcion" rows="4" aria-describedby="descripcion-ayuda"></textarea>
+        <p class="help" id="descripcion-ayuda">Por ejemplo: «La casa de mis abuelos, hacia 1975. Mi madre es la de la izquierda».</p>
+      </div>
+      <div class="field check">
+        <input id="permiso" name="permiso" type="checkbox" required />
+        <label for="permiso">Las hice yo o tengo permiso para compartirlas, y quienes salen en ellas están de acuerdo.</label>
+      </div>
+      <p class="error" id="permiso-error" hidden>Hace falta tu permiso para poder usarlas.</p>
+      <button type="submit">Enviar las fotos</button>
+      <p class="status" role="status" data-status></p>
+    </form>
+
+    <aside class="aside prose">
+      <h2>Antes de enviar</h2>
+      <p>Las fotos se revisan con quien las envía antes de publicarlas, y siempre llevan el nombre de su autor o de la familia que las guarda.</p>
+      <p>Si alguien sale en una foto y no quiere que se publique, se retira.</p>
+      <p>También puedes escribir a <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+    </aside>
+  </div>
+</Base>
+
+<script>
+  import { site } from '../../lib/site.ts';
+
+  const form = document.querySelector<HTMLFormElement>('[data-photo-form]')!;
+  const status = form.querySelector<HTMLElement>('[data-status]')!;
+  const fields = ['nombre', 'contacto', 'fotos', 'permiso'] as const;
+
+  const valid = (input: HTMLInputElement) => (input.type === 'checkbox' ? input.checked : input.type === 'file' ? !!input.files?.length : input.value.trim() !== '');
+
+  const show = (id: string, ok: boolean) => {
+    const input = form.querySelector<HTMLInputElement>(`#${id}`)!;
+    const error = form.querySelector<HTMLElement>(`#${id}-error`)!;
+    error.hidden = ok;
+    input.setAttribute('aria-invalid', String(!ok));
+    if (ok) input.removeAttribute('aria-errormessage');
+    else input.setAttribute('aria-errormessage', `${id}-error`);
+  };
+
+  // El error se quita al corregir el campo
+  for (const id of fields) {
+    const input = form.querySelector<HTMLInputElement>(`#${id}`)!;
+    const recheck = () => input.getAttribute('aria-invalid') === 'true' && show(id, valid(input));
+    input.addEventListener('input', recheck);
+    input.addEventListener('change', recheck);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    status.textContent = '';
+    let first: HTMLInputElement | null = null;
+    for (const id of fields) {
+      const input = form.querySelector<HTMLInputElement>(`#${id}`)!;
+      const ok = valid(input);
+      show(id, ok);
+      if (!ok && !first) first = input;
+    }
+    if (first) {
+      first.focus();
+      return;
+    }
+    // Fase 1: todavía no se envía nada
+    status.textContent = `Gracias. El envío desde aquí todavía no está activo: mientras tanto, escríbenos a ${site.email} y te contestaremos.`;
+  });
+</script>
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-8);
+  }
+
+  @media (min-width: 900px) {
+    .layout {
+      grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+      gap: calc(var(--ui-space-8) * 2);
+    }
+  }
+
+  .form {
+    display: grid;
+    gap: var(--ui-space-5);
+    font-family: var(--font-sans);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--ui-space-1);
+  }
+
+  label {
+    font-size: var(--ui-font-size-subhead);
+    color: var(--ink);
+  }
+
+  input:not([type='checkbox']),
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid var(--field);
+    border-radius: 2px;
+    background: var(--ui-color-surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  input[type='file'] {
+    padding: var(--ui-space-2);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--ui-color-focus);
+    outline-offset: 1px;
+  }
+
+  [aria-invalid='true'] {
+    border-color: #9b3b2c;
+  }
+
+  .check {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--ui-space-3);
+  }
+
+  .check input {
+    width: 22px;
+    height: 22px;
+    margin: 2px 0 0;
+    accent-color: var(--sea);
+  }
+
+  .help,
+  .error {
+    margin: 0;
+    font-size: var(--ui-font-size-footnote);
+  }
+
+  .help {
+    color: var(--ui-color-text-muted);
+  }
+
+  .error {
+    color: #9b3b2c;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [aria-invalid='true'] {
+      border-color: #e09a8c;
+    }
+
+    .error {
+      color: #e09a8c;
+    }
+  }
+
+  button {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 var(--ui-space-6);
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--paper);
+    font: inherit;
+    cursor: pointer;
+    transition: background var(--ui-duration-fast) ease-out;
+  }
+
+  @media (hover: hover) {
+    button:hover {
+      background: var(--ink-soft);
+    }
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  .status {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--ui-font-size-subhead);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .aside h2 {
+    font-size: 1.5rem;
+    margin-bottom: var(--ui-space-3);
+  }
+
+  .aside {
+    padding-top: var(--ui-space-2);
+    color: var(--ink-soft);
+  }
+</style>
