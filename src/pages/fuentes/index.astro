@@ -5,7 +5,7 @@ import PageHead from '../../components/PageHead.astro';
 import { longDate, sourceList } from '../../lib/sources.ts';
 import { site } from '../../lib/site.ts';
 
-const kinds = { noticia: 'Noticia', opinión: 'Opinión', asociación: 'Asociación de afectados' } as const;
+const kinds = { noticia: 'Noticia', opinión: 'Opinión', asociación: 'Asociación de afectados', 'diario de sesiones': 'Diario de sesiones' } as const;
 const years = [...new Set(sourceList.map(([, s]) => s.date.slice(0, 4)))];
 ---
 
