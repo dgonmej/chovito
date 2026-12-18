@@ -1,0 +1,207 @@
+---
+/*
+ * Aviso legal y privacidad de esta web (CV-07), aparte de la página común de dgonmej.com.
+ * Si cambia lo que se guarda o se recoge (el formulario de «Tus fotos», en la fase 2), actualizarla junto con la fecha.
+ */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { site } from '../../lib/site.ts';
+
+const sections = [
+  { id: 'aviso-legal', title: 'Aviso legal' },
+  { id: 'fotos', title: 'Fotos y testimonios' },
+  { id: 'fuentes', title: 'Fuentes y enlaces' },
+  { id: 'privacidad', title: 'Privacidad' },
+  { id: 'cookies', title: 'Cookies' },
+];
+---
+
+<Base title="Legal y privacidad" description="Quién hace esta web, de quién son las fotos, cómo pedir que se retire o se corrija algo y qué datos se tratan.">
+  <PageHead
+    label="Legal y privacidad"
+    title="Quién responde de esta web"
+    lead="Esta web cuenta la historia de personas reales. Aquí se explica quién la hace, de quién es cada foto y cómo pedir que algo se corrija o se retire."
+  />
+
+  <div class="wrap">
+    <nav class="toc" aria-label="En esta página">
+      <ul>
+        {sections.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}
+      </ul>
+    </nav>
+
+    <section class="prose" id="aviso-legal" aria-labelledby="aviso-legal-titulo">
+      <h2 id="aviso-legal-titulo">Aviso legal</h2>
+      <p>
+        Esta web la hace y la mantiene {site.author}, a título personal. Puedes escribir a{' '}
+        <a href={`mailto:${site.email}`}>{site.email}</a>.
+      </p>
+      <p>
+        Es un proyecto de memoria, sin actividad comercial, sin publicidad y sin relación con ninguna administración. Toma partido por
+        las familias que perdieron sus casas. Los hechos se cuentan con sus fuentes, y lo que solo consta como denuncia de los vecinos
+        se cuenta como tal.
+      </p>
+      <p>Los textos, el código y la reconstrucción en 3D son de {site.author}, salvo que se indique otra cosa.</p>
+    </section>
+
+    <section class="prose" id="fotos" aria-labelledby="fotos-titulo">
+      <h2 id="fotos-titulo">Fotos y testimonios</h2>
+      <p>Cada foto es de su autor, que figura en el pie. Publicarla aquí no da permiso para usarla en otro sitio.</p>
+      <ul>
+        <li>
+          Las de <strong>arribalasqueluchan!</strong> tienen licencia{' '}
+          <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/deed.es" rel="license noopener">Creative Commons BY-NC-SA 2.0</a>:
+          se pueden compartir y adaptar citando a su autor, sin fines comerciales y con la misma licencia. Cada pie enlaza a la original.
+        </li>
+        <li>
+          Cuatro de ellas abren capítulos de la portada recortadas y pasadas a un solo tono de tinta. Esas versiones se
+          comparten con la misma licencia.
+        </li>
+        <li>Las de <strong>{site.author}</strong> son suyas. Las que se han editado con inteligencia artificial lo dicen en el pie.</li>
+      </ul>
+      <p>Los testimonios solo se publican con el permiso de quien los cuenta.</p>
+
+      <div class="remove">
+        <h3>Si sales en una foto, o es tuya</h3>
+        <p>
+          Escribe a <a href={`mailto:${site.email}`}>{site.email}</a> y di cuál es. Si apareces tú, o un menor a tu cargo, y no quieres
+          que se vea, se retira sin que tengas que dar explicaciones. También puedes pedir que se corrija un nombre, una fecha, un
+          crédito o un dato del texto.
+        </p>
+      </div>
+    </section>
+
+    <section class="prose" id="fuentes" aria-labelledby="fuentes-titulo">
+      <h2 id="fuentes-titulo">Fuentes y enlaces</h2>
+      <p>
+        Las noticias y los documentos que se citan son de sus autores y de sus medios. Aquí se enlazan, no se copian; están todos en{' '}
+        <a href="/fuentes/">Fuentes</a>. Al abrir un enlace sales de esta web y se aplican las normas de la otra.
+      </p>
+    </section>
+
+    <section class="prose" id="privacidad" aria-labelledby="privacidad-titulo">
+      <h2 id="privacidad-titulo">Privacidad</h2>
+      <p>
+        El responsable de los datos es {site.author} (<a href={`mailto:${site.email}`}>{site.email}</a>). No hay cuentas, ni
+        estadísticas de visitas, ni se ceden datos para publicidad. Solo se tratan estos:
+      </p>
+
+      <h3>Las personas que salen en las fotos</h3>
+      <p>
+        Las fotos documentan unos hechos de interés público: la vida en Cho Vito, las protestas y los derribos. Se publican por el
+        interés legítimo de conservar y contar esa historia (artículo 6.1.f del RGPD) mientras la web exista, salvo que alguien pida que
+        se retiren.
+      </p>
+
+      <h3>Los registros del servidor</h3>
+      <p>
+        El servidor apunta cada visita: la dirección IP, la fecha, la página pedida y el navegador. Sirve para que la web funcione y para
+        defenderla de abusos, que también es un interés legítimo. Se borran solos a los 14 días.
+      </p>
+
+      <h3>Si escribes</h3>
+      <p>
+        Tu correo y lo que cuentes o adjuntes se usan para contestarte y, si lo acuerdas, para publicar tus fotos o tu testimonio. No
+        se publica nada sin hablarlo antes contigo. El correo se borra cuando ya no hace falta.
+      </p>
+      <p>El formulario de <a href="/tus-fotos/">Tus fotos</a> todavía no envía ni guarda nada.</p>
+
+      <h3>Quién más interviene</h3>
+      <ul>
+        <li>OVHcloud (Francia) aloja el servidor.</li>
+        <li>
+          Cloudflare hace de intermediario para que la web cargue rápido y protegerla de ataques, así que también ve las peticiones
+          (<a href="https://www.cloudflare.com/es-es/privacypolicy/" rel="noopener">su política</a>).
+        </li>
+        <li>Los correos pasan por Cloudflare, llegan a Gmail (Google) y las respuestas salen por Resend.</li>
+      </ul>
+      <p>
+        Algunas de estas empresas pueden tratar datos fuera de la Unión Europea, con las garantías que exige el RGPD (cláusulas
+        contractuales tipo o el marco de privacidad entre la UE y Estados Unidos).
+      </p>
+
+      <h3>Tus derechos</h3>
+      <p>
+        Puedes pedir el acceso a tus datos, su rectificación, supresión, limitación o portabilidad, y oponerte a que se traten,
+        escribiendo a <a href={`mailto:${site.email}`}>{site.email}</a>. Si crees que no se ha hecho bien, puedes reclamar ante la{' '}
+        <a href="https://www.aepd.es/" rel="noopener">Agencia Española de Protección de Datos</a>.
+      </p>
+    </section>
+
+    <section class="prose" id="cookies" aria-labelledby="cookies-titulo">
+      <h2 id="cookies-titulo">Cookies</h2>
+      <p>Esta web no usa cookies ni guarda nada en tu navegador. Por eso no hay ningún aviso que aceptar.</p>
+    </section>
+
+    <p class="updated">Última actualización: <time datetime="2026-12-18">18 de diciembre de 2026</time>.</p>
+  </div>
+</Base>
+
+<style>
+  .toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--ui-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-subhead);
+  }
+
+  .toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  section {
+    padding-block: var(--ui-space-6) var(--ui-space-4);
+    scroll-margin-top: var(--ui-space-4);
+  }
+
+  section + section {
+    border-top: 1px solid var(--rule);
+  }
+
+  h2 {
+    margin-bottom: var(--ui-space-4);
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem);
+  }
+
+  h3 {
+    margin: var(--ui-space-6) 0 var(--ui-space-2);
+    font-size: 1.3rem;
+  }
+
+  ul {
+    margin: 0 0 1.1em;
+    padding-left: 1.1em;
+  }
+
+  section li {
+    padding-block: var(--ui-space-1);
+  }
+
+  .remove {
+    margin-top: var(--ui-space-6);
+    padding: var(--ui-space-5);
+    background: var(--paper-deep);
+    border-left: 2px solid var(--sea);
+  }
+
+  .remove h3 {
+    margin-top: 0;
+  }
+
+  .remove p {
+    margin-bottom: 0;
+  }
+
+  .updated {
+    margin: var(--ui-space-6) 0 0;
+    color: var(--ui-color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--ui-font-size-footnote);
+  }
+</style>
