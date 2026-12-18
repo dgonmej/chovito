@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/la-ley/', '/el-poblado/', '/fotos/', '/reconstruccion/', '/tus-fotos/', '/fuentes/'];
+const PAGES = ['/', '/la-ley/', '/el-poblado/', '/fotos/', '/reconstruccion/', '/tus-fotos/', '/fuentes/', '/legal/'];
 const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico', '/og.png', '/mark.svg', '/site.webmanifest', '/404.html'];
 const WIDTHS = [320, 375, 768, 1280];
 const SCHEMES = ['light', 'dark'] as const;
@@ -44,6 +44,17 @@ test('los archivos que genera la web responden', async ({ request }) => {
   for (const path of FILES) expect((await request.get(path)).status(), path).toBe(200);
   const sitemap = await (await request.get('/sitemap.xml')).text();
   for (const path of PAGES) expect(sitemap).toContain(`https://chovito.dgonmej.com${path}`);
+});
+
+test('el pie lleva a la página legal de esta web, y explica cómo pedir que se retire una foto', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Legal y privacidad' }).click();
+  await expect(page).toHaveURL(/\/legal\/$/);
+  await expect(page.getByRole('heading', { name: 'Si sales en una foto, o es tuya' })).toBeVisible();
+  // Lo que dice de las cookies y del navegador tiene que ser verdad
+  for (const path of PAGES) await page.goto(path);
+  expect(await page.context().cookies()).toEqual([]);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
 
 test('el menú marca la sección en la que se está', async ({ page }) => {

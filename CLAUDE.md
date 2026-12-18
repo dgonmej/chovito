@@ -7,6 +7,6 @@ Web histórica de Cho Vito, el poblado marinero de Las Caletillas (Candelaria). 
 - Tono solemne y reivindicativo, del lado de los vecinos: lo que pasó fue una injusticia (abusos en los desalojos, doble vara de medir, una reforma posterior que salvó a otros) y el texto lo dice. Cada dato sale de una fuente de `src/lib/sources.ts`; lo que solo consta como denuncia de los vecinos se cuenta como denuncia, y si las fuentes no coinciden, el texto lo dice. Nada sin contrastar.
 - Estética sobria, no la de Apple por defecto: papel, tinta, sepia y gris de mar, serif para narrar, esquinas rectas, sin colores vivos ni sombras (`src/styles/global.css`).
 - Fotos y testimonios, solo con permiso y con su crédito. Enlazar a los medios, no copiar sus textos.
-- Si algo guarda datos (el formulario, en la fase 2), añadirlo a la página legal de portfolio.
+- Si algo guarda datos (el formulario, en la fase 2), contarlo en `src/pages/legal/` y cambiar su fecha.
 - Despliegue: automático al fusionar en `main`.
 - Reconstrucción 3D (`src/reconstruction/`, Three.js): módulo independiente, sin depender del resto de la web. Lo leído de la foto está en `layout.ts`; detalle en `docs/reconstruccion-3d.md`. Probar cambios visuales también en WebKit.

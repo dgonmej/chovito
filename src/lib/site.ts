@@ -3,7 +3,7 @@ export const site = {
   url: 'https://chovito.dgonmej.com/',
   name: 'Cho Vito',
   author: 'Diego González',
-  legal: 'https://dgonmej.com/legal/',
+  legal: '/legal/',
   email: 'hola@dgonmej.com',
 };
 
