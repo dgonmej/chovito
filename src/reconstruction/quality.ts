@@ -22,9 +22,9 @@ export interface QualitySettings {
 }
 
 const PRESETS: Record<QualityLevel, QualitySettings> = {
-  high: { level: 'high', terrainCell: 1.25, oceanSegments: 300, waterDetail: 1, shadowMapSize: 4096, density: 1, textureSize: 512, maxPixelRatio: 2, antialias: true, gulls: 9 },
-  medium: { level: 'medium', terrainCell: 1.8, oceanSegments: 220, waterDetail: 0.85, shadowMapSize: 2048, density: 0.7, textureSize: 256, maxPixelRatio: 1.5, antialias: true, gulls: 6 },
-  low: { level: 'low', terrainCell: 2.6, oceanSegments: 140, waterDetail: 0.6, shadowMapSize: 1024, density: 0.45, textureSize: 256, maxPixelRatio: 1.25, antialias: false, gulls: 4 },
+  high: { level: 'high', terrainCell: 0.75, oceanSegments: 300, waterDetail: 1, shadowMapSize: 4096, density: 1, textureSize: 512, maxPixelRatio: 2, antialias: true, gulls: 9 },
+  medium: { level: 'medium', terrainCell: 1, oceanSegments: 220, waterDetail: 0.85, shadowMapSize: 2048, density: 0.7, textureSize: 256, maxPixelRatio: 1.5, antialias: true, gulls: 6 },
+  low: { level: 'low', terrainCell: 1.4, oceanSegments: 140, waterDetail: 0.6, shadowMapSize: 1024, density: 0.45, textureSize: 256, maxPixelRatio: 1.25, antialias: false, gulls: 4 },
 };
 
 /** Estima el nivel según el dispositivo: pantalla táctil y pequeña, pocos núcleos o poca memoria */

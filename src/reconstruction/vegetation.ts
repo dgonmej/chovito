@@ -4,10 +4,10 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { coastSmooth, HOUSES, PATHS, ROAD, toWorld, TREE_GROVES, WORLD } from './layout.ts';
+import { PALMS, toWorld, TREE_GROVES, WORLD } from './layout.ts';
 import { createRandom, fbm, noise2 } from './noise.ts';
 import { PALETTE } from './palette.ts';
-import { polylineDistance, type Heightfield } from './terrain.ts';
+import { createOccupancy, shoreAt, type Heightfield } from './terrain.ts';
 
 /** Bola irregular para matas y copas */
 function blob(seed: number, detail = 1) {
@@ -16,25 +16,31 @@ function blob(seed: number, detail = 1) {
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    v.multiplyScalar(0.8 + noise2(v.x * 2 + seed, v.z * 2 + v.y) * 0.45);
+    v.multiplyScalar(0.72 + noise2(v.x * 2 + seed, v.z * 2 + v.y) * 0.4 + noise2(v.x * 5 + seed, v.z * 5 - v.y * 4) * 0.22);
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
   return g;
 }
 
-/** ¿Hay sitio para una planta aquí? Lejos de casas, caminos, carretera y de la orilla */
-function isFree(field: Heightfield, x: number, z: number) {
-  const h = field.sample(x, z);
-  if (h < 3.5 || field.slope(x, z) > 0.85) return false;
-  const d = coastSmooth(x) - z;
-  for (const house of HOUSES) {
-    const c = toWorld(house.x, house.d);
-    if (Math.hypot(c.x - x, c.z - z) < Math.max(house.width, house.depth) * 0.62 + 1.5) return false;
+/** Follaje más oscuro por abajo y con motas de luz, para que la copa no parezca de plástico */
+function shadeFoliage(g: THREE.BufferGeometry, low: number, high: number) {
+  const pos = g.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i += 3) {
+    // Un tono por cara
+    const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
+    const fleck = noise2(pos.getX(i) * 9 + 3, pos.getZ(i) * 9 + y * 7);
+    colors.fill((0.5 + 0.55 * Math.min(1, Math.max(0, (y - low) / (high - low)))) * (0.7 + fleck * 0.55), i * 3, i * 3 + 9);
   }
-  for (const path of PATHS) if (polylineDistance(x, d, path.points).dist < path.width) return false;
-  if (x > ROAD.points[0][0] - 10 && polylineDistance(x, d, ROAD.points).dist < ROAD.width / 2 + 1.5) return false;
-  return true;
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+/** ¿Hay sitio para una planta aquí? Lejos de casas, caminos y de la orilla */
+function createFreeTest(field: Heightfield) {
+  const occupied = createOccupancy(field, 0.9);
+  return (x: number, z: number) => field.sample(x, z) > 3.4 && field.slope(x, z) < 1.1 && shoreAt(x, z).d > 6 && !occupied(x, z);
 }
 
 function palmGeometry() {
@@ -70,6 +76,7 @@ function palmGeometry() {
 
 export function buildVegetation(field: Heightfield, density: number) {
   const rnd = createRandom(9001);
+  const isFree = createFreeTest(field);
   const group = new THREE.Group();
   group.name = 'vegetacion';
   const m = new THREE.Matrix4();
@@ -79,18 +86,19 @@ export function buildVegetation(field: Heightfield, density: number) {
 
   // Matas: más densas donde el ruido lo dice, como las manchas verdes de la foto
   const shrubs: { x: number; z: number; s: number }[] = [];
-  const attempts = 5200 * density;
+  const attempts = 7200 * density;
   for (let i = 0; i < attempts; i++) {
-    const x = rnd.range(WORLD.minX + 10, WORLD.maxX - 10);
-    const d = rnd.range(14, 240);
-    const z = coastSmooth(x) - d;
-    const patch = fbm(x * 0.025, z * 0.025, 3) + fbm(x * 0.1, z * 0.1, 2) * 0.4;
-    if (patch < -0.02 + rnd.next() * 0.25) continue;
-    if (!isFree(field, x, z)) continue;
-    shrubs.push({ x, z, s: rnd.range(0.5, 1.5) * (0.8 + patch) });
+    // La mitad, cerca de las casas: es donde se miran
+    const near = i % 2 === 0;
+    const x = near ? rnd.range(-70, 80) : rnd.range(WORLD.minX + 3, WORLD.maxX - 3);
+    const z = near ? rnd.range(-55, 30) : rnd.range(WORLD.minZ + 3, WORLD.maxZ - 3);
+    const patch = fbm(x * 0.05, z * 0.05, 3) + fbm(x * 0.2, z * 0.2, 2) * 0.4;
+    if (patch < -0.05 + rnd.next() * 0.25) continue;
+    if (!isFree(x, z)) continue;
+    shrubs.push({ x, z, s: rnd.range(0.3, 0.95) * (0.8 + patch) });
   }
-  const shrubMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true });
-  const shrubMesh = new THREE.InstancedMesh(blob(3), shrubMat, shrubs.length);
+  const shrubMat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.95, flatShading: true });
+  const shrubMesh = new THREE.InstancedMesh(shadeFoliage(blob(3), -0.9, 0.9), shrubMat, shrubs.length);
   shrubs.forEach((s, i) => {
     const y = field.sample(s.x, s.z);
     q.setFromAxisAngle(up, rnd.range(0, 6.28));
@@ -104,23 +112,26 @@ export function buildVegetation(field: Heightfield, density: number) {
 
   // Árboles: copa de tres bolas sobre un tronco corto
   const trees: { x: number; z: number; s: number }[] = [];
-  for (const grove of TREE_GROVES)
+  for (const grove of TREE_GROVES) {
+    const c = toWorld(grove.at);
     for (let i = 0; i < grove.count * Math.max(0.6, density); i++) {
       const a = rnd.range(0, Math.PI * 2);
-      const r = Math.sqrt(rnd.next()) * grove.radius;
-      const c = toWorld(grove.x + Math.cos(a) * r, grove.d + Math.sin(a) * r);
-      if (!isFree(field, c.x, c.z)) continue;
-      trees.push({ x: c.x, z: c.z, s: rnd.range(0.8, 1.35) });
+      const r = Math.sqrt(rnd.next());
+      const x = c.x + Math.cos(a) * r * grove.rx;
+      const z = c.z + Math.sin(a) * r * grove.rz;
+      if (isFree(x, z)) trees.push({ x, z, s: rnd.range(0.65, 1.15) });
     }
-  const canopyParts = [blob(11), blob(12), blob(13)];
-  canopyParts[0].scale(2.2, 1.7, 2.2).translate(0, 4.2, 0);
-  canopyParts[1].scale(1.7, 1.4, 1.7).translate(1.3, 3.6, 0.6);
-  canopyParts[2].scale(1.6, 1.3, 1.6).translate(-1.1, 3.8, -0.8);
+  }
+  const canopyParts = [blob(11, 2), blob(12, 2), blob(13, 2)];
+  canopyParts[0].scale(2.2, 1.7, 2.2).translate(0, 2.7, 0);
+  canopyParts[1].scale(1.7, 1.4, 1.7).translate(1.5, 2, 0.7);
+  canopyParts[2].scale(1.6, 1.3, 1.6).translate(-1.3, 2.1, -0.9);
   const canopy = mergeGeometries(canopyParts)!;
   canopy.computeVertexNormals();
   canopyParts.forEach((g) => g.dispose());
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 3.4, 6).translate(0, 1.7, 0);
-  const canopyMesh = new THREE.InstancedMesh(canopy, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), trees.length);
+  shadeFoliage(canopy, 0.6, 4.4);
+  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 2.2, 6).translate(0, 1.1, 0);
+  const canopyMesh = new THREE.InstancedMesh(canopy, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.9, flatShading: true }), trees.length);
   const trunkMesh = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 0.95 }), trees.length);
   trees.forEach((t, i) => {
     const y = field.sample(t.x, t.z) - 0.2;
@@ -136,27 +147,22 @@ export function buildVegetation(field: Heightfield, density: number) {
     group.add(mesh);
   }
 
-  // Palmeras a lo largo de la carretera, en el lado del mar
+  // Palmeras: la fila de la carretera y las de la plaza
   const { trunk, crown } = palmGeometry();
-  const palms: THREE.Vector3[] = [];
-  const pts = ROAD.points;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, ad] = pts[i];
-    const [bx, bd] = pts[i + 1];
-    const steps = Math.max(1, Math.round(Math.hypot(bx - ax, bd - ad) / 13));
-    for (let s = 0; s < steps; s++) {
-      const t = (s + rnd.range(0.2, 0.8)) / steps;
-      const c = toWorld(ax + (bx - ax) * t, ad + (bd - ad) * t - ROAD.width / 2 - 2.2);
-      palms.push(new THREE.Vector3(c.x, field.sample(c.x, c.z) - 0.2, c.z));
-    }
-  }
+  const palms = PALMS.map((palm) => {
+    const c = toWorld(palm.at);
+    return { at: new THREE.Vector3(c.x, field.sample(c.x, c.z) - 0.1, c.z), height: palm.height };
+  });
   const palmTrunk = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 0.9 }), palms.length);
   const palmCrown = new THREE.InstancedMesh(crown, new THREE.MeshStandardMaterial({ color: PALETTE.palm, roughness: 0.8, side: THREE.DoubleSide }), palms.length);
   palms.forEach((p, i) => {
     q.setFromAxisAngle(up, rnd.range(0, 6.28));
-    const s = rnd.range(0.85, 1.2);
-    m.compose(p, q, new THREE.Vector3(s, s, s));
+    // El tronco crece; la copa, menos
+    const tall = p.height / 9;
+    const wide = 0.45 + 0.4 * Math.min(1, tall);
+    m.compose(p.at, q, new THREE.Vector3(wide, tall, wide));
     palmTrunk.setMatrixAt(i, m);
+    m.compose(p.at.clone().setY(p.at.y + p.height - 9 * wide), q, new THREE.Vector3(wide, wide, wide));
     palmCrown.setMatrixAt(i, m);
   });
   for (const mesh of [palmTrunk, palmCrown]) {
@@ -178,8 +184,8 @@ export function buildGulls(count: number) {
   const mesh = new THREE.InstancedMesh(wing, new THREE.MeshStandardMaterial({ color: '#f3f1ec', side: THREE.DoubleSide, roughness: 0.8 }), count);
   const rnd = createRandom(31);
   const birds = Array.from({ length: count }, () => ({
-    cx: rnd.range(-120, 120),
-    cz: rnd.range(30, 110),
+    cx: rnd.range(0, 130),
+    cz: rnd.range(20, 110),
     r: rnd.range(12, 30),
     y: rnd.range(14, 30),
     speed: rnd.range(0.12, 0.22) * (rnd.chance(0.5) ? 1 : -1),
@@ -188,14 +194,14 @@ export function buildGulls(count: number) {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
-  const scale = new THREE.Vector3(1.4, 1.4, 1.4);
+  const scale = new THREE.Vector3(0.8, 0.8, 0.8);
   const update = (time: number) => {
     birds.forEach((b, i) => {
       const a = b.phase + time * b.speed;
       const flap = Math.sin(time * 5 + b.phase) * 0.35;
       e.set(0, -a + (b.speed > 0 ? 0 : Math.PI), (b.speed > 0 ? -1 : 1) * 0.25 + flap * 0.1);
       q.setFromEuler(e);
-      scale.set(1.4, 1.4 * (1 + flap), 1.4);
+      scale.set(0.8, 0.8 * (1 + flap), 0.8);
       m.compose(new THREE.Vector3(b.cx + Math.cos(a) * b.r, b.y + Math.sin(a * 2) * 1.5, b.cz + Math.sin(a) * b.r), q, scale);
       mesh.setMatrixAt(i, m);
     });

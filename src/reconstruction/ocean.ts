@@ -20,10 +20,10 @@ const vertexShader = /* glsl */ `
 
   // Ondas: dirección (xy), longitud de onda (z) y amplitud (w)
   const vec4 W[4] = vec4[4](
-    vec4(-0.35, -1.0, 46.0, 0.30),
-    vec4(-0.8, -0.6, 23.0, 0.16),
-    vec4(0.3, -1.0, 13.0, 0.08),
-    vec4(-1.0, -0.2, 8.0, 0.045)
+    vec4(-0.8, -0.6, 46.0, 0.26),
+    vec4(-0.5, -0.9, 23.0, 0.13),
+    vec4(-1.0, -0.2, 13.0, 0.07),
+    vec4(-0.2, -1.0, 8.0, 0.035)
   );
 
   float groundAt(vec2 p) {
@@ -47,8 +47,8 @@ const vertexShader = /* glsl */ `
       h += W[i].w * sin(f);
       grad += W[i].w * k * dir * cos(f);
     }
-    h *= mix(0.35, 1.0, damp);
-    grad *= mix(0.35, 1.0, damp);
+    h *= mix(0.06, 1.0, damp);
+    grad *= mix(0.2, 1.0, damp);
     p.y += h;
     vWorld = p;
     vGround = ground;
@@ -122,7 +122,7 @@ const fragmentShader = /* glsl */ `
     float sss = pow(max(dot(viewDir, -uSunDir), 0.0), 3.0) * max(vWorld.y + 0.2, 0.0) * 0.25;
     body += uShallow * sss;
     float diffuse = max(dot(n, uSunDir), 0.0) * 0.18 + 0.82;
-    vec3 color = mix(body * diffuse, sky, fresnel * 0.85);
+    vec3 color = mix(body * diffuse, sky, fresnel * 0.7);
 
     // Brillo del sol sobre el agua
     float spec = pow(max(dot(refl, uSunDir), 0.0), 900.0) * 6.0 + pow(max(dot(refl, uSunDir), 0.0), 80.0) * 0.22;
@@ -158,12 +158,13 @@ export function buildShoreTexture(field: Heightfield) {
 
 export function buildOcean(field: Heightfield, segments: number, detail: number) {
   const shore = buildShoreTexture(field);
-  // Del borde de la tierra hasta el horizonte. Más vértices cerca de la costa no hacen falta: el detalle va en los píxeles
-  const width = 3600;
-  const depth = 2600;
-  const geometry = new THREE.PlaneGeometry(width, depth, segments, Math.round(segments * 0.72));
+  // Hasta el horizonte, con los vértices más juntos en el centro, donde rompen las olas
+  const reach = 4600;
+  const geometry = new THREE.PlaneGeometry(2, 2, segments, segments);
   geometry.rotateX(-Math.PI / 2);
-  geometry.translate(0, 0, WORLD.minZ + depth / 2);
+  const position = geometry.getAttribute('position');
+  const spread = (v: number) => Math.sign(v) * (Math.abs(v) * 260 + Math.pow(Math.abs(v), 5) * (reach - 260));
+  for (let i = 0; i < position.count; i++) position.setXYZ(i, 40 + spread(position.getX(i)), 0, 40 + spread(position.getZ(i)));
 
   const uniforms = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
