@@ -258,11 +258,16 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     cleanups.push(() => ui.canvas.removeEventListener('keydown', onKey));
 
     /* Interfaz */
+    // Si quien mira elige mover el mar, no se para solo aunque vaya lento
+    let waterChosen = false;
     ui.setWater(waterOn);
     ui.bind({
       onView: (view) => cameraRig.setView(view),
       onReset: () => cameraRig.setView(initialView),
-      onWater: () => api.setWaterAnimation(!waterOn),
+      onWater: () => {
+        waterChosen = true;
+        api.setWaterAnimation(!waterOn);
+      },
       onFullscreen: () => void api.toggleFullscreen(),
     });
     const onFullscreenChange = () => {
@@ -333,6 +338,7 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
       r.render(scene, camera);
       const scale = adaptive.sample(frameMs);
       if (scale !== null) applySize();
+      if (adaptive.overwhelmed && waterOn && !waterChosen) api.setWaterAnimation(false);
     });
 
     // Compilar los shaders en paralelo (si el navegador puede) y dibujar el primer fotograma antes de quitar el velo

@@ -79,7 +79,8 @@ Todo es geometría procedural: no hay modelos ni texturas que descargar.
 - Tres niveles (`quality.ts`): en móviles y equipos modestos baja la resolución del terreno, el tamaño de las sombras,
   el número de rocas y plantas y el detalle del agua. El pixel ratio tiene tope (2, 1,5 o 1,25).
 - Resolución adaptativa: si los fotogramas pasan de ~24 ms, la resolución baja poco a poco (hasta el 55 %); si sobra
-  margen, vuelve a subir.
+  margen, vuelve a subir. Si ni así puede (equipos sin tarjeta gráfica), baja al 35 % y, si sigue igual, el mar se para
+  solo; se puede volver a mover con su botón.
 - Instancias para rocas y vegetación, y geometrías fusionadas por material para las casas: unas 36 llamadas de dibujo.
 - Las sombras se calculan una sola vez, porque nada de lo que las da se mueve.
 - Solo se dibuja cuando hace falta: si el mar está quieto y la cámara no se mueve, no se gasta GPU. Tampoco con la

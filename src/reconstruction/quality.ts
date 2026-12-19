@@ -50,18 +50,33 @@ export function qualitySettings(level: QualityLevel | 'auto'): QualitySettings {
 export class AdaptiveResolution {
   private avg = 16;
   private sinceChange = 0;
+  private slowFrames = 0;
   scale = 1;
+  /** Ni con la resolución mínima llega: es mejor no animar nada */
+  overwhelmed = false;
 
-  constructor(private readonly min = 0.55) {}
+  /** `floor` es solo para equipos que no pueden ni con `min`, como los que dibujan sin tarjeta gráfica */
+  constructor(private readonly min = 0.55, private readonly floor = 0.35) {}
 
   sample(frameMs: number): number | null {
-    // Saltos grandes (pestaña en segundo plano) no cuentan
-    if (frameMs > 250) return null;
+    // Un salto grande suelto (pestaña en segundo plano) no cuenta; dos seguidos, sí: el equipo no puede
+    if (frameMs > 250) {
+      if (++this.slowFrames < 2) return null;
+      this.slowFrames = 0;
+      this.sinceChange = 0;
+      if (this.scale === this.floor) {
+        this.overwhelmed = true;
+        return null;
+      }
+      this.scale = this.floor;
+      return this.scale;
+    }
+    this.slowFrames = 0;
     this.avg = this.avg * 0.94 + frameMs * 0.06;
     this.sinceChange += frameMs;
     if (this.sinceChange < 1500) return null;
     let next = this.scale;
-    if (this.avg > 24) next = Math.max(this.min, this.scale * 0.85);
+    if (this.avg > 24) next = Math.min(this.scale, Math.max(this.min, this.scale * 0.85));
     else if (this.avg < 13 && this.scale < 1) next = Math.min(1, this.scale * 1.1);
     if (next === this.scale) return null;
     this.sinceChange = 0;

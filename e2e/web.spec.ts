@@ -138,6 +138,8 @@ test('la galería enseña las fotos del álbum con su pie, o invita a compartirl
 test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no puede', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // Con movimiento reducido el mar empieza quieto: la CI dibuja sin tarjeta gráfica y animarlo la bloquea
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/reconstruccion/');
   const scene = page.getByRole('region', { name: 'Reconstrucción en 3D de Cho Vito' });
   await expect(scene).toBeVisible();
@@ -152,9 +154,11 @@ test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no pu
   await expect(views.getByRole('button', { name: 'Desde el mar' })).toHaveAttribute('aria-pressed', 'true');
   await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'false');
   const water = scene.getByRole('button', { name: 'Movimiento del mar' });
-  const before = await water.getAttribute('aria-pressed');
+  await expect(water).toHaveAttribute('aria-pressed', 'false');
   await water.click();
-  await expect(water).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+  await expect(water).toHaveAttribute('aria-pressed', 'true');
+  await water.click();
+  await expect(water).toHaveAttribute('aria-pressed', 'false');
   await scene.getByRole('button', { name: 'Volver a la vista inicial' }).click();
   await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
