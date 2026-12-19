@@ -173,6 +173,7 @@ const css = /* css */ `
     position: absolute;
     top: max(var(--cv-gap), env(safe-area-inset-top));
     left: max(var(--cv-gap), env(safe-area-inset-left));
+    box-sizing: border-box;
     max-width: min(22rem, calc(100% - 2 * var(--cv-gap) - 64px));
     margin: 0;
     padding: 8px 12px;

@@ -1,14 +1,14 @@
 ---
-/* El poblado en 3D: una reconstrucción artística a partir de una fotografía aérea, que se puede recorrer */
+/* El poblado en 3D: una reconstrucción artística sobre el plano calcado de la ortofoto de 2008, que se puede recorrer */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 ---
 
-<Base title="El poblado en 3D" description="Una reconstrucción en tres dimensiones de Cho Vito a partir de una fotografía aérea: las casas, la costa volcánica y el mar, para recorrerla desde el aire, desde la costa o desde el mar.">
+<Base title="El poblado en 3D" description="Una reconstrucción en tres dimensiones de Cho Vito a partir de la ortofoto de 2008 y de fotos anteriores al derribo: las casas, la costa volcánica y el mar, para recorrerla desde el aire, desde la costa o desde el mar.">
   <PageHead
     label="El poblado"
     title="Cho Vito en tres dimensiones"
-    lead="Una reconstrucción a partir de una fotografía aérea del poblado. Gira la vista, acércate a las casas o míralo desde el mar."
+    lead="Una reconstrucción a partir de la ortofoto de 2008 y de fotos anteriores al derribo. Gira la vista, acércate a las casas o míralo desde el mar."
   />
 
   <figure class="stage" aria-labelledby="nota-3d">
@@ -20,9 +20,17 @@ import PageHead from '../../components/PageHead.astro';
   <div class="wrap">
     <section class="prose note" id="nota-3d">
       <p>
-        Es una reconstrucción artística, no un plano exacto. Las casas, sus alturas y sus colores se han dibujado mirando la
-        foto; donde la foto no deja ver, se ha completado con casas sencillas del mismo tipo. Si viviste en Cho Vito y ves algo que
-        no era así, <a href="/tus-fotos/">cuéntanoslo</a>: con más fotos y recuerdos se irá corrigiendo.
+        Es una reconstrucción artística, no un levantamiento exacto. El contorno de cada casa está calcado de la ortofoto de 2008,
+        con el poblado todavía en pie; las alturas, los colores y los detalles se han estimado mirando fotos, y donde no se ve
+        se ha completado con lo más sencillo. Si viviste en Cho Vito y ves algo que no era así,{' '}
+        <a href="/tus-fotos/">cuéntanoslo</a>: con más fotos y recuerdos se irá corrigiendo.
+      </p>
+      <p>
+        Planta calcada de las <a href="https://www.idecanarias.es/">ortofotos urbanas 2007-2008 de GRAFCAN</a>. Relieve: modelo
+        digital del terreno del <a href="https://www.scne.es/">Instituto Geográfico Nacional</a>, CC BY 4.0 scne.es, remuestreado.
+        Fotos consultadas:{' '}
+        <a href="https://www.miteco.gob.es/es/costas/temas/proteccion-costa/actuaciones-proteccion-costa/santa-cruz-tenerife/380253-galeria-multimedia.html">galería del Ministerio</a>{' '}
+        sobre las obras de la playa.
       </p>
     </section>
   </div>

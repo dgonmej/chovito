@@ -18,7 +18,7 @@ import { buildOcean } from './ocean.ts';
 import { PALETTE } from './palette.ts';
 import { AdaptiveResolution, qualitySettings, type QualityLevel } from './quality.ts';
 import { buildRocks } from './rocks.ts';
-import { buildTerrain, Heightfield } from './terrain.ts';
+import { buildTerrain, Heightfield, groundHeight } from './terrain.ts';
 import { createUi } from './ui.ts';
 import { buildGulls, buildVegetation } from './vegetation.ts';
 
@@ -156,9 +156,12 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     const r = new THREE.WebGLRenderer({ canvas: ui.canvas, antialias: q.antialias, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 0.92;
+    r.toneMappingExposure = 0.54;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
+    // Nada de lo que da sombra se mueve: se calcula una vez
+    r.shadowMap.autoUpdate = false;
+    r.shadowMap.needsUpdate = true;
     cleanups.push(() => {
       r.setAnimationLoop(null);
       r.dispose();
@@ -166,12 +169,12 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     });
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(PALETTE.fog, 0.00105);
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 6000);
+    scene.fog = new THREE.FogExp2(PALETTE.fog, 0.0007);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 9500);
     cleanups.push(() => disposeScene(scene));
 
     /* Cielo, sol y luz ambiente */
-    const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 55), THREE.MathUtils.degToRad(28));
+    const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 46), THREE.MathUtils.degToRad(84));
     const sky = new Sky();
     sky.scale.setScalar(9000);
     const su = sky.material.uniforms;
@@ -182,34 +185,40 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     su.sunPosition.value.copy(sunDir);
     if ('showSunDisc' in su) su.showSunDisc.value = false;
     scene.add(sky);
-    const pmrem = new THREE.PMREMGenerator(r);
     const envScene = new THREE.Scene();
     const envSky = new Sky();
     envSky.scale.setScalar(9000);
     envSky.material.uniforms.sunPosition.value.copy(sunDir);
     envScene.add(envSky);
-    const env = pmrem.fromScene(envScene, 0, 1, 10000);
-    scene.environment = env.texture;
+    let env: THREE.WebGLRenderTarget | null = null;
+    const lightFromSky = () => {
+      env?.dispose();
+      const pmrem = new THREE.PMREMGenerator(r);
+      env = pmrem.fromScene(envScene, 0, 1, 10000);
+      scene.environment = env.texture;
+      pmrem.dispose();
+    };
+    lightFromSky();
     scene.environmentIntensity = 0.3;
     envSky.geometry.dispose();
     envSky.material.dispose();
-    pmrem.dispose();
-    cleanups.push(() => env.dispose());
+    cleanups.push(() => env?.dispose());
 
-    scene.add(new THREE.HemisphereLight(PALETTE.skyLight, PALETTE.groundLight, 1.05));
-    const sun = new THREE.DirectionalLight(PALETTE.sun, 2.7);
+    scene.add(new THREE.HemisphereLight(PALETTE.skyLight, PALETTE.groundLight, 0.75));
+    const sun = new THREE.DirectionalLight(PALETTE.sun, 3.6);
     sun.position.copy(sunDir).multiplyScalar(420);
     sun.castShadow = true;
     sun.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
-    Object.assign(sun.shadow.camera, { left: -250, right: 250, top: 190, bottom: -190, near: 20, far: 1000 });
+    Object.assign(sun.shadow.camera, { left: -135, right: 135, top: 125, bottom: -125, near: 20, far: 1000 });
+    sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0003;
-    sun.shadow.normalBias = 0.5;
+    sun.shadow.normalBias = 0.12;
     scene.add(sun, sun.target);
     await progress('Dibujando la costa');
 
     /* Terreno, rocas, casas, vegetación y mar */
     const field = new Heightfield(q.terrainCell);
-    scene.add(buildTerrain(field));
+    scene.add(buildTerrain(field, q.textureSize));
     await progress('Colocando las rocas');
     scene.add(buildRocks(field, q.density));
     await progress('Levantando las casas');
@@ -226,7 +235,7 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     await progress('Ajustando la cámara');
 
     /* Cámara y controles */
-    const cameraRig = new CameraRig(camera, ui.canvas, (x, z) => field.sample(x, z), () => reducedMotionQuery.matches);
+    const cameraRig = new CameraRig(camera, ui.canvas, (x, z) => groundHeight(field, x, z), () => reducedMotionQuery.matches);
     rig = cameraRig;
     cleanups.push(() => cameraRig.dispose());
     cameraRig.onViewChange = (view) => ui.setView(view);
@@ -249,11 +258,16 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     cleanups.push(() => ui.canvas.removeEventListener('keydown', onKey));
 
     /* Interfaz */
+    // Si quien mira elige mover el mar, no se para solo aunque vaya lento
+    let waterChosen = false;
     ui.setWater(waterOn);
     ui.bind({
       onView: (view) => cameraRig.setView(view),
       onReset: () => cameraRig.setView(initialView),
-      onWater: () => api.setWaterAnimation(!waterOn),
+      onWater: () => {
+        waterChosen = true;
+        api.setWaterAnimation(!waterOn);
+      },
       onFullscreen: () => void api.toggleFullscreen(),
     });
     const onFullscreenChange = () => {
@@ -275,6 +289,14 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
     /* Tamaño, resolución y visibilidad */
     const adaptive = new AdaptiveResolution();
     let needsRender = true;
+    // Si el navegador recupera la GPU, las sombras y la luz del cielo vuelven vacías: hay que dibujarlas otra vez
+    const onContextRestored = () => {
+      lightFromSky();
+      r.shadowMap.needsUpdate = true;
+      needsRender = true;
+    };
+    ui.canvas.addEventListener('webglcontextrestored', onContextRestored);
+    cleanups.push(() => ui.canvas.removeEventListener('webglcontextrestored', onContextRestored));
     const applySize = () => {
       const { width, height } = host.getBoundingClientRect();
       if (!width || !height) return;
@@ -316,6 +338,7 @@ export function mountChoVito(container: HTMLElement, options: ChoVitoOptions = {
       r.render(scene, camera);
       const scale = adaptive.sample(frameMs);
       if (scale !== null) applySize();
+      if (adaptive.overwhelmed && waterOn && !waterChosen) api.setWaterAnimation(false);
     });
 
     // Compilar los shaders en paralelo (si el navegador puede) y dibujar el primer fotograma antes de quitar el velo
