@@ -22,9 +22,9 @@ export interface QualitySettings {
 }
 
 const PRESETS: Record<QualityLevel, QualitySettings> = {
-  high: { level: 'high', terrainCell: 0.75, oceanSegments: 300, waterDetail: 1, shadowMapSize: 4096, density: 1, textureSize: 512, maxPixelRatio: 2, antialias: true, gulls: 9 },
-  medium: { level: 'medium', terrainCell: 1, oceanSegments: 220, waterDetail: 0.85, shadowMapSize: 2048, density: 0.7, textureSize: 256, maxPixelRatio: 1.5, antialias: true, gulls: 6 },
-  low: { level: 'low', terrainCell: 1.4, oceanSegments: 140, waterDetail: 0.6, shadowMapSize: 1024, density: 0.45, textureSize: 256, maxPixelRatio: 1.25, antialias: false, gulls: 4 },
+  high: { level: 'high', terrainCell: 0.36, oceanSegments: 240, waterDetail: 1, shadowMapSize: 4096, density: 1, textureSize: 512, maxPixelRatio: 2, antialias: true, gulls: 5 },
+  medium: { level: 'medium', terrainCell: 0.5, oceanSegments: 180, waterDetail: 0.85, shadowMapSize: 2048, density: 0.7, textureSize: 256, maxPixelRatio: 1.5, antialias: true, gulls: 3 },
+  low: { level: 'low', terrainCell: 0.8, oceanSegments: 120, waterDetail: 0.6, shadowMapSize: 1024, density: 0.45, textureSize: 256, maxPixelRatio: 1.25, antialias: false, gulls: 3 },
 };
 
 /** Estima el nivel según el dispositivo: pantalla táctil y pequeña, pocos núcleos o poca memoria */
@@ -51,6 +51,9 @@ export class AdaptiveResolution {
   private avg = 16;
   private sinceChange = 0;
   private slowFrames = 0;
+  /** Lo más que se ha visto que aguanta: baja si al subir vuelve a ir lento, para no estar cambiando */
+  private ceiling = 1;
+  private raised = false;
   scale = 1;
   /** Ni con la resolución mínima llega: es mejor no animar nada */
   overwhelmed = false;
@@ -76,8 +79,16 @@ export class AdaptiveResolution {
     this.sinceChange += frameMs;
     if (this.sinceChange < 1500) return null;
     let next = this.scale;
-    if (this.avg > 24) next = Math.min(this.scale, Math.max(this.min, this.scale * 0.85));
-    else if (this.avg < 13 && this.scale < 1) next = Math.min(1, this.scale * 1.1);
+    if (this.avg > 24) {
+      next = Math.min(this.scale, Math.max(this.min, this.scale * 0.85));
+      // Solo si va lento justo después de subir: un tirón suelto, más tarde, no baja el tope
+      if (this.raised && this.sinceChange < 8000) this.ceiling = next;
+      this.raised = false;
+    } else if (this.avg < 18 && this.sinceChange > 4000 && this.scale < this.ceiling) {
+      // A 60 Hz un fotograma nunca baja de 16,7 ms: eso ya es ir sobrado
+      next = Math.min(this.ceiling, this.scale * 1.15);
+      this.raised = true;
+    }
     if (next === this.scale) return null;
     this.sinceChange = 0;
     this.scale = next;

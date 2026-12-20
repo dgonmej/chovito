@@ -1,42 +1,110 @@
 ---
-/* El poblado en 3D: una reconstrucción artística sobre el plano calcado de la ortofoto de 2008, que se puede recorrer */
+/*
+ * El poblado en 3D, con dos modos: la reconstrucción sobre el plano calcado de la ortofoto de 2008 y una maqueta
+ * generada con inteligencia artificial, que solo se descarga si se elige.
+ */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import capture from '../../assets/reconstruccion.webp';
+
+const captureAlt = 'La reconstrucción de Cho Vito vista desde el aire: las casas blancas entre la ladera y la costa volcánica.';
 ---
 
 <Base title="El poblado en 3D" description="Una reconstrucción en tres dimensiones de Cho Vito a partir de la ortofoto de 2008 y de fotos anteriores al derribo: las casas, la costa volcánica y el mar, para recorrerla desde el aire, desde la costa o desde el mar.">
   <PageHead
     label="El poblado"
     title="Cho Vito en tres dimensiones"
-    lead="Una reconstrucción a partir de la ortofoto de 2008 y de fotos anteriores al derribo. Gira la vista, acércate a las casas o míralo desde el mar."
+    lead="Una reconstrucción a partir de la ortofoto de 2008 y de fotos anteriores al derribo, y una maqueta hecha con inteligencia artificial. Gira la vista, acércate a las casas o míralo desde el mar."
   />
 
+  <div class="wrap">
+    <div class="modes" role="group" aria-label="Modo" data-modes hidden>
+      <button type="button" data-mode="reconstruccion" aria-pressed="true">Reconstrucción</button>
+      <button type="button" data-mode="maqueta" aria-pressed="false">Maqueta con IA</button>
+    </div>
+  </div>
+
   <figure class="stage" aria-labelledby="nota-3d">
-    <div class="scene" data-scene-3d>
-      <noscript><p class="fallback">La reconstrucción en 3D necesita JavaScript.</p></noscript>
+    <div class="scene" data-scene-3d data-capture={capture.src} data-capture-alt={captureAlt}>
+      <noscript>
+        <div class="fallback">
+          <img src={capture.src} width={capture.width} height={capture.height} alt={captureAlt} />
+          <p>La reconstrucción en 3D necesita JavaScript.</p>
+        </div>
+      </noscript>
     </div>
   </figure>
 
   <div class="wrap">
     <section class="prose note" id="nota-3d">
-      <p>
-        Es una reconstrucción artística, no un levantamiento exacto. El contorno de cada casa está calcado de la ortofoto de 2008,
-        con el poblado todavía en pie; las alturas, los colores y los detalles se han estimado mirando fotos, y donde no se ve
-        se ha completado con lo más sencillo. Si viviste en Cho Vito y ves algo que no era así,{' '}
-        <a href="/tus-fotos/">cuéntanoslo</a>: con más fotos y recuerdos se irá corrigiendo.
-      </p>
-      <p>
-        Planta calcada de las <a href="https://www.idecanarias.es/">ortofotos urbanas 2007-2008 de GRAFCAN</a>. Relieve: modelo
-        digital del terreno del <a href="https://www.scne.es/">Instituto Geográfico Nacional</a>, CC BY 4.0 scne.es, remuestreado.
-        Fotos consultadas:{' '}
-        <a href="https://www.miteco.gob.es/es/costas/temas/proteccion-costa/actuaciones-proteccion-costa/santa-cruz-tenerife/380253-galeria-multimedia.html">galería del Ministerio</a>{' '}
-        sobre las obras de la playa.
-      </p>
+      <div data-note="reconstruccion">
+        <p>
+          Es una reconstrucción artística, no un levantamiento exacto. El contorno de cada casa está calcado de la ortofoto de 2008,
+          con el poblado todavía en pie; las alturas, los colores y los detalles se han estimado mirando fotos, y donde no se ve
+          se ha completado con lo más sencillo. Si viviste en Cho Vito y ves algo que no era así,{' '}
+          <a href="/tus-fotos/">cuéntanoslo</a>: con más fotos y recuerdos se irá corrigiendo.
+        </p>
+        <p>
+          Planta calcada de las <a href="https://www.idecanarias.es/">ortofotos urbanas 2007-2008 de GRAFCAN</a>. Relieve: modelo
+          digital del terreno del <a href="https://www.scne.es/">Instituto Geográfico Nacional</a>, CC BY 4.0 scne.es, remuestreado.
+          Fotos consultadas:{' '}
+          <a href="https://www.miteco.gob.es/es/costas/temas/proteccion-costa/actuaciones-proteccion-costa/santa-cruz-tenerife/380253-galeria-multimedia.html">galería del Ministerio</a>{' '}
+          sobre las obras de la playa.
+        </p>
+      </div>
+      <div data-note="maqueta" hidden>
+        <p>
+          Esta maqueta la ha generado una inteligencia artificial (Tripo) y no es un documento. Da una idea del lugar, pero las
+          casas, sus formas y su posición pueden ser inventadas. Para ver el poblado sobre su plano real, elige «Reconstrucción».
+        </p>
+      </div>
     </section>
   </div>
 </Base>
 
 <style>
+  .modes {
+    display: inline-flex;
+    gap: 3px;
+    margin-bottom: var(--ui-space-5);
+    padding: 3px;
+    border: 1px solid var(--rule);
+    border-radius: var(--ui-radius-control);
+  }
+
+  .modes[hidden] {
+    display: none;
+  }
+
+  .modes button {
+    min-height: 44px;
+    padding: 0 var(--ui-space-4);
+    border: 0;
+    border-radius: 1px;
+    background: transparent;
+    color: var(--ink);
+    font: 500 var(--ui-font-size-footnote, 0.8125rem) / 1.2 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  .modes button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  @media (hover: hover) {
+    .modes button:hover:not([aria-pressed='true']) {
+      background: var(--paper-deep);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modes button {
+      transition: none;
+    }
+  }
+
   .stage {
     margin: 0 0 var(--ui-space-8);
     border-block: 1px solid var(--rule);
@@ -46,10 +114,25 @@ import PageHead from '../../components/PageHead.astro';
     height: clamp(26rem, 72svh, 52rem);
   }
 
-  .fallback {
+  .fallback,
+  .scene :global([data-failed]) {
     margin: 0;
     padding: var(--ui-space-8) var(--ui-space-5);
     text-align: center;
+  }
+
+  .fallback img,
+  .scene :global([data-failed] img) {
+    display: block;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    max-height: 17rem;
+    margin: 0 auto var(--ui-space-4);
+  }
+
+  .fallback p {
+    margin: 0;
   }
 
   .note {
@@ -59,13 +142,59 @@ import PageHead from '../../components/PageHead.astro';
 </style>
 
 <script>
-  // El módulo (y Three.js) se carga aparte, para que la página aparezca enseguida
+  import type { ChoVitoScene } from '../../reconstruction/stage.ts';
+
+  // Cada modo (y Three.js) se carga aparte, para que la página aparezca enseguida. Solo hay una escena montada a la vez
   const container = document.querySelector<HTMLElement>('[data-scene-3d]');
-  if (container) {
-    const { mountChoVito } = await import('../../reconstruction/index.ts');
-    const scene = mountChoVito(container);
-    addEventListener('pagehide', (event) => {
-      if (!event.persisted) scene.dispose();
+  const modes = document.querySelector<HTMLElement>('[data-modes]');
+  if (container && modes) {
+    const load = {
+      reconstruccion: async () => (await import('../../reconstruction/index.ts')).mountChoVito,
+      maqueta: async () => (await import('../../reconstruction/model/index.ts')).mountChoVitoModel,
+    };
+    // La imagen que sustituye a la reconstrucción si no se puede dibujar. La maqueta no la usa: no es la misma
+    const poster = { src: container.dataset.capture!, alt: container.dataset.captureAlt! };
+    let scene: ChoVitoScene | null = null;
+    let current: keyof typeof load | null = null;
+
+    const show = async (mode: keyof typeof load) => {
+      if (mode === current) return;
+      current = mode;
+      for (const button of modes.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+      for (const note of document.querySelectorAll<HTMLElement>('[data-note]')) note.hidden = note.dataset.note !== mode;
+      scene?.dispose();
+      scene = null;
+      container.querySelector('[data-failed]')?.remove();
+      try {
+        const mount = await load[mode]();
+        // Mientras se cargaba se ha podido elegir el otro
+        if (current === mode && !scene) scene = mount(container, mode === 'reconstruccion' ? { poster } : {});
+      } catch {
+        // Sin conexión, o al salir de la página a media descarga
+        if (current !== mode) return;
+        const message = document.createElement('p');
+        message.dataset.failed = '';
+        message.setAttribute('role', 'alert');
+        message.textContent = 'No se ha podido descargar la escena. Comprueba la conexión y recarga la página.';
+        if (mode === 'reconstruccion') {
+          const image = document.createElement('img');
+          image.src = poster.src;
+          image.alt = poster.alt;
+          image.onerror = () => image.remove();
+          message.prepend(image);
+        }
+        container.append(message);
+      }
+    };
+
+    modes.addEventListener('click', (event) => {
+      const mode = (event.target as HTMLElement).closest('button')?.dataset.mode;
+      if (mode === 'reconstruccion' || mode === 'maqueta') void show(mode);
     });
+    modes.hidden = false;
+    addEventListener('pagehide', (event) => {
+      if (!event.persisted) scene?.dispose();
+    });
+    void show('reconstruccion');
   }
 </script>
