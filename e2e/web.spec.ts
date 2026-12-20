@@ -136,6 +136,8 @@ test('la galería enseña las fotos del álbum con su pie, o invita a compartirl
 });
 
 test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no puede', async ({ page }) => {
+  // La CI dibuja sin tarjeta gráfica: solo la carga ya puede gastar los 30 s de un test normal
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // Con movimiento reducido el mar empieza quieto: la CI dibuja sin tarjeta gráfica y animarlo la bloquea

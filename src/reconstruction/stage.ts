@@ -278,18 +278,38 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
     /* Bucle: solo se dibuja si algo cambia (cámara, mar o tamaño) y si la escena está a la vista */
     let waterTime = 0;
     let last = performance.now();
+    // Lo que tarda un fotograma se sabe en el siguiente. Si van varios muy lentos, se descansa otro tanto entre uno y
+    // otro: así la página sigue respondiendo en equipos sin tarjeta gráfica
+    let drawn = false;
+    let slowInRow = 0;
+    let restUntil = 0;
     r.setAnimationLoop((now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       const frameMs = now - last;
       last = now;
-      if (!onScreen || document.hidden) return;
+      if (!onScreen || document.hidden) {
+        drawn = false;
+        return;
+      }
+      if (drawn) {
+        drawn = false;
+        slowInRow = frameMs > 250 ? slowInRow + 1 : 0;
+        if (slowInRow > 1) restUntil = now + Math.min(frameMs, 1500);
+        if (adaptive.sample(frameMs) !== null) applySize();
+        if (adaptive.overwhelmed && waterOn && !waterChosen) api.setWaterAnimation(false);
+      }
       const moved = cameraRig.update(now);
       if (waterOn) {
         waterTime += dt;
         build.setTime(waterTime);
       }
       if (!(moved || waterOn || needsRender)) return;
+      if (now < restUntil) {
+        needsRender = true;
+        return;
+      }
       needsRender = false;
+      drawn = true;
       r.render(scene, camera);
       // Solo se recolocan si la cámara o el tamaño han cambiado
       const at = `${camera.matrixWorld.elements.map((v) => v.toFixed(3))} ${ui.canvas.clientWidth} ${ui.canvas.clientHeight} ${cameraRig.flying}`;
@@ -297,9 +317,6 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
         markersAt = at;
         ui.placeMarkers(projectMarker);
       }
-      const scale = adaptive.sample(frameMs);
-      if (scale !== null) applySize();
-      if (adaptive.overwhelmed && waterOn && !waterChosen) api.setWaterAnimation(false);
     });
 
     // Compilar los shaders en paralelo (si el navegador puede) y dibujar el primer fotograma antes de quitar el velo
