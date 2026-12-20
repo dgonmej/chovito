@@ -8,5 +8,5 @@ Web histórica de Cho Vito, el poblado marinero de Las Caletillas (Candelaria). 
 - Estética sobria, no la de Apple por defecto: papel, tinta, sepia y gris de mar, serif para narrar, esquinas rectas, sin colores vivos ni sombras (`src/styles/global.css`).
 - Fotos y testimonios, solo con permiso y con su crédito. Enlazar a los medios, no copiar sus textos.
 - Si algo guarda datos (el formulario, en la fase 2), contarlo en `src/pages/legal/` y cambiar su fecha.
-- Reconstrucción 3D (`src/reconstruction/`, Three.js): módulo independiente, sin depender del resto de la web. El plano calcado de la ortofoto de 2008 está en `layout.ts`; detalle en `docs/reconstruccion-3d.md`. Probar cambios visuales también en WebKit.
+- Reconstrucción 3D (`src/reconstruction/`, Three.js): módulo independiente, sin depender del resto de la web. El plano calcado de la ortofoto de 2008 está en `layout.ts`; la maqueta con IA, en `model/`, es solo ambiente y la página debe avisarlo. Detalle en `docs/reconstruccion-3d.md`. Probar cambios visuales también en WebKit.
 - Despliegue: automático al fusionar en `main`.

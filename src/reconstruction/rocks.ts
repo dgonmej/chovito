@@ -4,21 +4,37 @@
  * forma), cada una con su tamaño, giro y tono.
  */
 import * as THREE from 'three';
-import { COAST, COAST_KIND, SEA_ROCKS, toWorld, WORLD } from './layout.ts';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { COAST, COAST_KIND, LAND_ROCKS, SEA_ROCKS, toWorld, WORLD } from './layout.ts';
 import { createRandom, fbm, noise2 } from './noise.ts';
 import { PALETTE } from './palette.ts';
+import { lavaMaterial } from './surface.ts';
 import { createOccupancy, type Heightfield } from './terrain.ts';
+import { createLavaTexture } from './textures.ts';
 
-/** Una roca: icosaedro deformado con ruido y aplastado, de caras angulosas como la lava */
+/** Una roca: icosaedro deformado y cortado por varios planos, para que tenga caras y aristas; lo fino lo pone la textura */
 function rockGeometry(seed: number, detail = 2) {
-  const g = new THREE.IcosahedronGeometry(1, detail);
+  const rnd = createRandom(seed * 977);
+  const raw = new THREE.IcosahedronGeometry(1, detail);
+  raw.deleteAttribute('uv');
+  raw.deleteAttribute('normal');
+  const g = mergeVertices(raw);
+  raw.dispose();
+  const cuts = Array.from({ length: 7 }, () => ({
+    n: new THREE.Vector3(rnd.range(-1, 1), rnd.range(-0.5, 1), rnd.range(-1, 1)).normalize(),
+    d: rnd.range(0.6, 0.85),
+  }));
   const pos = g.getAttribute('position');
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    const n = 1 + (noise2(v.x * 1.7 + seed * 3.1, v.y * 1.7 + v.z * 1.3) - 0.5) * 0.7 + (noise2(v.x * 4 + seed, v.z * 4) - 0.5) * 0.2;
-    v.multiplyScalar(n);
-    v.y *= 0.62;
+    v.multiplyScalar(1 + (noise2(v.x * 1.7 + seed * 3.1, v.y * 1.7 + v.z * 1.3) - 0.5) * 0.6);
+    for (const { n, d } of cuts) {
+      const over = v.dot(n) - d;
+      if (over > 0) v.addScaledVector(n, -over * 0.85);
+    }
+    v.multiplyScalar(1 + (noise2(v.x * 5 + seed, v.z * 5 + v.y * 4) - 0.5) * 0.16);
+    v.y *= 0.72;
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
@@ -34,11 +50,12 @@ interface RockInstance {
   top?: number;
 }
 
-export function buildRocks(field: Heightfield, density: number) {
+export function buildRocks(field: Heightfield, density: number, textureSize: number) {
   const rnd = createRandom(4242);
   const placed: RockInstance[] = [];
   const pebbles: RockInstance[] = [];
   const occupied = createOccupancy(field, 0.5);
+  const inBlock = (x: number, z: number, margin: number) => x > WORLD.minX + margin && x < WORLD.maxX - margin && z > WORLD.minZ + margin && z < WORLD.maxZ - margin;
 
   // Orilla: bloques de lava en los tramos de roca, callaos grandes en las playas
   for (let i = 0; i < COAST.length - 1; i++) {
@@ -49,21 +66,22 @@ export function buildRocks(field: Heightfield, density: number) {
     const rocky = COAST_KIND[i] === 'rock';
     const beach = COAST_KIND[i] === 'beach';
     // En la cala, bajo las casas, los callaos se ven de cerca: van muchos más
-    const count = length * density * (rocky ? 2.6 : beach ? (a.x > -20 ? 34 : 8) : 0.35);
+    const count = length * density * (rocky ? 5 : beach ? 85 : 0.35);
     for (let k = 0; k < count; k++) {
       const t = rnd.next();
       const d = rocky ? rnd.range(-3.5, 5) : beach ? rnd.range(1.5, 14) : rnd.range(-2, 0);
       const x = a.x + (b.x - a.x) * t + inland.x * d;
       const z = a.z + (b.z - a.z) * t + inland.z * d;
-      if (Math.abs(x) > WORLD.maxX - 3 || z > WORLD.maxZ - 3 || occupied(x, z)) continue;
+      if (!inBlock(x, z, 1.8) || occupied(x, z)) continue;
       // Más gruesos arriba que junto al agua
       if (beach) pebbles.push({ x, z, scale: rnd.range(0.07, 0.13) + Math.pow(rnd.next(), 3) * 0.16 * (d / 14), flat: rnd.range(0.6, 1) });
       else placed.push({ x, z, scale: 0.35 + Math.pow(rnd.next(), 2) * 1.5, flat: rnd.range(0.6, 1) });
     }
   }
-  // Los roques de la punta: cada uno, un racimo
-  for (const [px, py, radius, top] of SEA_ROCKS) {
+  // Los roques de la punta y el peñasco del paseo: cada uno, un racimo
+  for (const [px, py, radius, top] of [...SEA_ROCKS, ...LAND_ROCKS]) {
     const c = toWorld([px, py]);
+    if (!inBlock(c.x, c.z, radius)) continue;
     placed.push({ ...c, scale: radius * 0.72, flat: 0.8, top });
     for (let k = 0; k < 6; k++) {
       const a = rnd.range(0, Math.PI * 2);
@@ -80,10 +98,13 @@ export function buildRocks(field: Heightfield, density: number) {
 
   const variants = 5;
   const geometries = Array.from({ length: variants }, (_, i) => rockGeometry(i * 13 + 1));
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true, envMapIntensity: 0.12 });
+  const lava = createLavaTexture(textureSize / 2);
+  const material = lavaMaterial(lava, 2.6, 0.22);
+  // Los callaos están rodados: casi sin relieve
+  const smooth = lavaMaterial(lava, 1.1, 0.02);
   const groups: RockInstance[][] = Array.from({ length: variants }, () => []);
   placed.forEach((r, i) => groups[i % variants].push(r));
-  geometries.push(rockGeometry(90, 0));
+  geometries.push(rockGeometry(90, 1));
   groups.push(pebbles);
 
   const group = new THREE.Group();
@@ -94,7 +115,7 @@ export function buildRocks(field: Heightfield, density: number) {
   const base = new THREE.Color(PALETTE.basalt);
   const tint = new THREE.Color();
   groups.forEach((rocks, gi) => {
-    const mesh = new THREE.InstancedMesh(geometries[gi], material, rocks.length);
+    const mesh = new THREE.InstancedMesh(geometries[gi], rocks === pebbles ? smooth : material, rocks.length);
     rocks.forEach((r, i) => {
       const ground = field.sample(r.x, r.z);
       // Se entierran un poco para que asienten
@@ -104,7 +125,7 @@ export function buildRocks(field: Heightfield, density: number) {
       const s = r.scale;
       m.compose(new THREE.Vector3(r.x, y, r.z), q, new THREE.Vector3(s * rnd.range(0.9, 1.3), s * r.flat, s));
       mesh.setMatrixAt(i, m);
-      tint.copy(base).multiplyScalar(rnd.range(0.75, 1.45));
+      tint.copy(base).multiplyScalar(rnd.range(0.65, 1.2));
       if (ground > 3) tint.lerp(new THREE.Color(PALETTE.earthDark), 0.35);
       mesh.setColorAt(i, tint);
       // El mar tiene que saber que aquí hay piedra para romper en espuma

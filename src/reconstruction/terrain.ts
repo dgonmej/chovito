@@ -1,17 +1,18 @@
 /*
  * El terreno. La base es el relieve real del IGN (relief.ts); encima se tallan la orilla (callaos, roca o muro), las
  * explanadas, los caminos y el suelo de cada casa. Sale una malla de alturas que usan las casas, las rocas, la
- * vegetación y el mar (para saber dónde rompe la espuma). Alrededor, otra malla más gruesa con las laderas del fondo.
+ * vegetación y el mar (para saber dónde rompe la espuma). Se recorta en un bloque, con sus cantos a la vista.
  */
 import * as THREE from 'three';
 import { clamp, fbm, lerp, smoothstep } from './noise.ts';
 import {
-  COAST, COAST_KIND, CONTEXT, HOUSES, insidePolygon, LAND, lineDistance, PADS, PARKING, PATHS, polygonDistance, toWorld, WORLD,
-  type PadSpec, type PathSpec, type Vec2,
+  COAST, COAST_KIND, CONTEXT, HOUSES, insidePolygon, LAND, lineDistance, PADS, PARKING, PATHS, PAVING, polygonDistance, STAIRS, toWorld, WORLD,
+  type PadSpec, type PathSpec, type StairSpec, type Vec2,
 } from './layout.ts';
 import { PALETTE } from './palette.ts';
-import { FAR_RELIEF, NEAR_RELIEF, type Relief } from './relief.ts';
-import { breakTiling, createConcreteTexture, createGroundTexture } from './textures.ts';
+import { NEAR_RELIEF, type Relief } from './relief.ts';
+import { groundMaterial, lavaMaterial, wornMaterial } from './surface.ts';
+import { createEarthTexture, createLavaTexture, createPebbleTexture, createWearTexture } from './textures.ts';
 
 /** Lectura suavizada de un relieve guardado */
 function reliefSampler(relief: Relief) {
@@ -29,7 +30,6 @@ function reliefSampler(relief: Relief) {
 }
 
 const nearRelief = reliefSampler(NEAR_RELIEF);
-const farRelief = reliefSampler(FAR_RELIEF);
 
 interface Area {
   poly: Vec2[];
@@ -54,6 +54,9 @@ export function shoreAt(x: number, z: number) {
   return { d: insidePolygon(x, z, LAND) ? hit.dist : -hit.dist, kind: COAST_KIND[hit.segment] };
 }
 
+/** Aristas de lava: crestas de ruido a dos escalas, centradas en 0 */
+const crags = (x: number, z: number) => 0.5 - Math.abs(fbm(x * 0.42 + 5, z * 0.42, 2)) * 1.8 + (0.35 - Math.abs(fbm(x * 1.1, z * 1.1 + 9, 2))) * 0.6;
+
 /** Altura natural, antes de explanadas, caminos y casas */
 function baseHeight(x: number, z: number) {
   const { d, kind } = shoreAt(x, z);
@@ -61,14 +64,14 @@ function baseHeight(x: number, z: number) {
     // Fondo marino: cae rápido junto a la roca y más suave frente a las playas
     const rocky = kind === 'beach' ? 0.25 : 1;
     const slope = kind === 'beach' ? 0.16 : kind === 'wall' ? 0.45 : 0.32;
-    return Math.max(-26, -0.35 + d * slope - Math.max(0, -d - 20) * 0.12 + fbm(x * 0.12, z * 0.12, 3) * 1.5 * rocky * smoothstep(0, -6, d));
+    return Math.max(WORLD.bottom + 1.5, -0.35 + d * slope - Math.max(0, -d - 20) * 0.12 + fbm(x * 0.12, z * 0.12, 3) * 1.5 * rocky * smoothstep(0, -6, d));
   }
   // El relieve entra poco a poco: en la misma orilla manda la forma de la costa
   const inland = smoothstep(0, 9, d);
   const relief = nearRelief(x, z) * inland - 0.6 * (1 - inland);
   if (kind === 'beach') return Math.max(lerp(-0.35, 2.5, smoothstep(-1, 13, d)) + fbm(x * 0.3, z * 0.3, 2) * 0.12, relief);
-  if (kind === 'wall') return Math.max(lerp(-0.4, 1.7, smoothstep(0, 1.2, d)), relief);
-  const rock = lerp(-0.5, 2.3, smoothstep(0, 5, d)) + fbm(x * 0.28, z * 0.28, 3) * 1.1 * (1 - smoothstep(6, 12, d));
+  if (kind === 'wall') return Math.max(lerp(-0.4, 1.1, smoothstep(0, 1.2, d)), relief);
+  const rock = lerp(-0.5, 2.3, smoothstep(0, 5, d)) + fbm(x * 0.28, z * 0.28, 3) * 1.1 * (1 - smoothstep(6, 12, d)) + crags(x, z) * 0.9 * smoothstep(0.4, 3, d) * (1 - smoothstep(6, 12, d));
   return Math.max(rock, relief);
 }
 
@@ -88,19 +91,30 @@ export class Heightfield {
   readonly shoreHeights: Float32Array;
   readonly cell: number;
   readonly paths: PathLine[];
+  /** Cuánto manda lo construido en cada punto (1 = suelo hecho a mano, que no se toca) */
+  private readonly built: Float32Array;
 
   constructor(cell: number) {
     this.cell = cell;
     this.cols = Math.round((WORLD.maxX - WORLD.minX) / cell) + 1;
     this.rows = Math.round((WORLD.maxZ - WORLD.minZ) / cell) + 1;
     this.heights = new Float32Array(this.cols * this.rows);
+    this.built = new Float32Array(this.heights.length);
     for (let j = 0; j < this.rows; j++)
       for (let i = 0; i < this.cols; i++) this.heights[j * this.cols + i] = baseHeight(this.x(i), this.z(j));
     this.paths = PATHS.map((spec) => this.pathLine(spec));
     for (const path of this.paths) this.flattenPath(path);
-    for (const pad of PADS) this.level(area(pad.poly, pad.soft), pad.level, pad.soft);
+    for (const pad of PADS) {
+      if (pad.rise) this.mound(pad, pad.rise);
+      else this.level(area(pad.poly, pad.soft), pad.level, pad.soft);
+    }
     // El suelo de las casas, de la más baja a la más alta para que mande la de arriba en las medianeras
-    for (const house of [...HOUSES].sort((a, b) => a.base - b.base)) this.level(area(house.plan, 0.9), house.base, 0.9);
+    for (const house of [...HOUSES].sort((a, b) => a.base - b.base)) this.level(area(house.plan, 0.45), house.base, 0.45);
+    // Los caminos con rasante propia pasan pegados a las casas: se repasan para que el suelo no los tape
+    for (const path of this.paths) if (path.spec.grade) this.flattenPath(path, 0.5);
+    for (const stair of STAIRS) if (stair.carve) this.carve(stair);
+    this.smoothSeabed();
+    this.roughen();
     this.shoreHeights = this.heights.slice();
   }
 
@@ -154,16 +168,97 @@ export class Heightfield {
     });
   }
 
+  /** Suaviza el fondo del mar: los tramos de playa y de roca caen distinto y dejarían un escalón recto en el agua */
+  private smoothSeabed() {
+    const h = this.heights;
+    const reach = Math.round(2.2 / this.cell);
+    const line = new Float32Array(Math.max(this.cols, this.rows));
+    const blur = (start: number, step: number, count: number) => {
+      for (let i = 0; i < count; i++) line[i] = h[start + i * step];
+      let sum = 0;
+      for (let i = -reach; i <= reach; i++) sum += line[clamp(i, 0, count - 1)];
+      for (let i = 0; i < count; i++) {
+        const k = start + i * step;
+        h[k] = lerp(h[k], sum / (2 * reach + 1), smoothstep(-0.7, -1.6, h[k]));
+        sum += line[Math.min(count - 1, i + reach + 1)] - line[Math.max(0, i - reach)];
+      }
+    };
+    for (let pass = 0; pass < 3; pass++) {
+      for (let j = 0; j < this.rows; j++) blur(j * this.cols, 1, this.cols);
+      for (let i = 0; i < this.cols; i++) blur(i, this.cols, this.rows);
+    }
+  }
+
+  /** Rompe los taludes lisos en riscos, sin tocar la orilla ni lo construido */
+  private roughen() {
+    const smooth = this.heights.slice();
+    for (let j = 1; j < this.rows - 1; j++)
+      for (let i = 1; i < this.cols - 1; i++) {
+        const k = j * this.cols + i;
+        if (smooth[k] < 0.5) continue;
+        const slope = Math.hypot(smooth[k + 1] - smooth[k - 1], smooth[k + this.cols] - smooth[k - this.cols]) / (2 * this.cell);
+        const w = smoothstep(0.45, 1.1, slope) * (1 - smoothstep(0.25, 0.75, this.built[k])) * smoothstep(0.5, 1.6, smooth[k]);
+        if (w > 0) this.heights[k] += crags(this.x(i) * 1.3, this.z(j) * 1.3) * 0.75 * w;
+      }
+  }
+
+  /** Rellena con tierra en rampa, sin rebajar nunca lo que ya hay */
+  private mound(pad: PadSpec, rise: NonNullable<PadSpec['rise']>) {
+    const a = area(pad.poly, pad.soft);
+    const from = toWorld(rise.from);
+    const to = toWorld(rise.to);
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    this.each(a, (k, x, z) => {
+      const w = 1 - smoothstep(0, pad.soft, polygonDistance(x, z, a.poly));
+      if (w <= 0) return;
+      const t = clamp(((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      const level = lerp(pad.level, rise.level, t) + fbm(x * 0.5, z * 0.5, 2) * 0.15;
+      this.heights[k] = lerp(this.heights[k], Math.max(this.heights[k], level), w);
+      this.built[k] = Math.max(this.built[k], w);
+    });
+  }
+
   private level(a: Area, level: number, soft: number) {
     this.each(a, (k, x, z) => {
       const w = 1 - smoothstep(0, soft, polygonDistance(x, z, a.poly));
-      if (w > 0) this.heights[k] = lerp(this.heights[k], level, w);
+      if (w <= 0) return;
+      this.heights[k] = lerp(this.heights[k], level, w);
+      this.built[k] = Math.max(this.built[k], w);
+    });
+  }
+
+  /** Excava la ladera bajo una escalera, algo por debajo de los peldaños */
+  private carve({ from, to, width, y0, y1 }: StairSpec) {
+    const line = [toWorld(from), toWorld(to)];
+    const length = Math.hypot(line[1].x - line[0].x, line[1].z - line[0].z);
+    const reach = width / 2 + 0.6;
+    const xs = line.map((p) => p.x);
+    const zs = line.map((p) => p.z);
+    this.each({ minX: Math.min(...xs) - reach, maxX: Math.max(...xs) + reach, minZ: Math.min(...zs) - reach, maxZ: Math.max(...zs) + reach }, (k, x, z) => {
+      const hit = lineDistance(x, z, line);
+      const w = 1 - smoothstep(width / 2 + 0.1, reach, hit.dist);
+      const level = lerp(y0, y1, hit.along / length) - 0.3;
+      if (w <= 0 || hit.along <= 0 || hit.along >= length) return;
+      this.heights[k] = lerp(this.heights[k], Math.min(this.heights[k], level), w);
+      this.built[k] = Math.max(this.built[k], w);
     });
   }
 
   private pathLine(spec: PathSpec): PathLine {
     const line = spec.points.map(toWorld);
     const length = line.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - line[i].x, p.z - line[i].z), 0);
+    if (spec.grade) {
+      // Con la cota de cada punto basta con repartirla a intervalos cortos
+      const knots = line.slice(1).reduce((acc, p, i) => [...acc, acc[i] + Math.hypot(p.x - line[i].x, p.z - line[i].z)], [0]);
+      const count = Math.max(2, Math.round(length / 0.25));
+      const levels = Array.from({ length: count + 1 }, (_, n) => {
+        const along = (n / count) * length;
+        const i = Math.min(knots.length - 2, Math.max(0, knots.findIndex((k) => k > along) - 1 + (along >= length ? knots.length : 0)));
+        return lerp(spec.grade![i], spec.grade![i + 1], clamp((along - knots[i]) / (knots[i + 1] - knots[i]), 0, 1));
+      });
+      return { spec, line, levels, length };
+    }
     const steps = Math.max(2, Math.round(length / 2));
     const raw = Array.from({ length: steps + 1 }, (_, i) => {
       const p = pointAlong(line, (i / steps) * length);
@@ -174,17 +269,27 @@ export class Heightfield {
       const near = raw.slice(Math.max(0, i - 3), i + 4);
       return near.reduce((a, b) => a + b, 0) / near.length;
     });
+    // Los extremos con cota fija tiran de los últimos metros, para no acabar en un salto
+    const [start, end] = spec.ends ?? [null, null];
+    const pulls = [start === null ? 0 : start - levels[0], end === null ? 0 : end - levels[steps]];
+    for (let i = 0; i <= steps; i++) {
+      const along = (i / steps) * length;
+      levels[i] += pulls[0] * (1 - smoothstep(0, 8, along)) + pulls[1] * (1 - smoothstep(0, 8, length - along));
+    }
     return { spec, line, levels, length };
   }
 
-  private flattenPath(path: PathLine) {
+  private flattenPath(path: PathLine, margin = path.spec.surface === 'asphalt' ? 4 : 1.6) {
     const half = path.spec.width / 2;
-    const reach = half + (path.spec.surface === 'asphalt' ? 4 : 1.6);
+    const reach = half + margin;
     const xs = path.line.map((p) => p.x);
     const zs = path.line.map((p) => p.z);
     this.each({ minX: Math.min(...xs) - reach, maxX: Math.max(...xs) + reach, minZ: Math.min(...zs) - reach, maxZ: Math.max(...zs) + reach }, (k, x, z) => {
       const hit = lineDistance(x, z, path.line);
-      if (hit.dist < reach) this.heights[k] = lerp(this.heights[k], pathLevel(path, hit.along), 1 - smoothstep(half + 0.2, reach, hit.dist));
+      if (hit.dist >= reach) return;
+      const w = 1 - smoothstep(half + Math.min(0.2, margin / 3), reach, hit.dist);
+      this.heights[k] = lerp(this.heights[k], pathLevel(path, hit.along), w);
+      this.built[k] = Math.max(this.built[k], w);
     });
   }
 }
@@ -214,11 +319,10 @@ function pathLevel(path: PathLine, along: number) {
 
 const C = (hex: string) => new THREE.Color(hex);
 
-function gridIndex(cols: number, rows: number, skip: (i: number, j: number) => boolean = () => false) {
+function gridIndex(cols: number, rows: number) {
   const index: number[] = [];
   for (let j = 0; j < rows - 1; j++)
     for (let i = 0; i < cols - 1; i++) {
-      if (skip(i, j)) continue;
       const a = j * cols + i;
       const c = a + cols;
       index.push(a, c, a + 1, a + 1, c, c + 1);
@@ -229,36 +333,44 @@ function gridIndex(cols: number, rows: number, skip: (i: number, j: number) => b
 export function buildTerrain(field: Heightfield, textureSize: number) {
   const group = new THREE.Group();
   group.name = 'terreno';
-  group.add(buildGround(field), buildSlabs(textureSize), buildPaths(field), buildBackdrop());
+  const lava = createLavaTexture(textureSize);
+  group.add(buildGround(field, lava, textureSize), buildSlabs(textureSize), buildPaths(field), buildSides(field, lava));
   return group;
 }
 
-function buildGround(field: Heightfield) {
+/** Por debajo de esta cota el mar es opaco, también en el seno de las olas */
+const HIDDEN_DEPTH = -3.4;
+
+function buildGround(field: Heightfield, lava: THREE.Texture, textureSize: number) {
   const { cols, rows } = field;
   const positions = new Float32Array(cols * rows * 3);
-  const uvs = new Float32Array(cols * rows * 2);
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
       const k = j * cols + i;
       positions.set([field.x(i), field.heights[k], field.z(j)], k * 3);
-      uvs.set([field.x(i) / 5, field.z(j) / 5], k * 2);
     }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geometry.setIndex(gridIndex(cols, rows));
   geometry.computeVertexNormals();
-  geometry.setAttribute('color', new THREE.BufferAttribute(paintGround(field, geometry), 3));
+  // El fondo que el agua tapa del todo no se dibuja: es casi la mitad de la malla y se sombrea como el resto
+  const shown = geometry.index!.array;
+  const visible: number[] = [];
+  for (let i = 0; i < shown.length; i += 3)
+    if (Math.max(positions[shown[i] * 3 + 1], positions[shown[i + 1] * 3 + 1], positions[shown[i + 2] * 3 + 1]) > HIDDEN_DEPTH) visible.push(shown[i], shown[i + 1], shown[i + 2]);
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(visible), 1));
+  const { colors, mix } = paintGround(field, geometry);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aMix', new THREE.BufferAttribute(mix, 4, true));
   geometry.computeBoundingSphere();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: createGroundTexture(256), roughness: 0.96, metalness: 0 });
-  breakTiling(material, 0.11, 1.45);
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = new THREE.Mesh(geometry, groundMaterial(lava, createPebbleTexture(textureSize), createEarthTexture(textureSize)));
+  mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.name = 'suelo';
   return mesh;
 }
 
-/** Colores del suelo: callaos, lava, tierra ocre y matorral */
+/** Colores del suelo (callaos, lava, tierra ocre y matorral) y qué textura lleva cada punto: lava, callaos, liso y mojado */
 function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
   const normals = geometry.getAttribute('normal');
   const colors = new Float32Array(field.cols * field.rows * 3);
@@ -266,10 +378,12 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
     seabed: C(PALETTE.seabed), basalt: C(PALETTE.basalt), wet: C(PALETTE.basaltWet), sand: C(PALETTE.blackSand), pebble: C(PALETTE.pebble),
     earth: C(PALETTE.earth), light: C(PALETTE.earthLight), dark: C(PALETTE.earthDark), scrub: C(PALETTE.scrubGround), asphalt: C(PALETTE.asphalt), concrete: C(PALETTE.concrete),
   };
+  const mix = new Uint8Array(field.cols * field.rows * 4);
   const pads = PADS.map((pad) => ({ pad, a: area(pad.poly, pad.soft) }));
   const houses = HOUSES.map((h) => area(h.plan, 1.4));
   const parking = toWorld(PARKING.center);
   const col = new THREE.Color();
+  const tmp = new THREE.Color();
   for (let j = 0; j < field.rows; j++)
     for (let i = 0; i < field.cols; i++) {
       const k = j * field.cols + i;
@@ -279,24 +393,52 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
       const steep = 1 - normals.getY(k);
       const n1 = fbm(x * 0.06, z * 0.06, 3);
       const n2 = fbm(x * 0.25, z * 0.25, 2);
+      let rock = 0;
+      let stones = 0;
+      let hard = 0;
+      const wet = 1 - smoothstep(-0.1, 0.7, h + n2 * 0.3);
       if (h < -0.4) {
+        const { kind } = shoreAt(x, z);
+        rock = kind === 'beach' ? 0 : 1;
+        stones = 1 - rock;
         col.copy(c.seabed).lerp(c.wet, smoothstep(-6, -0.4, h) * 0.6);
       } else {
         const { d, kind } = shoreAt(x, z);
-        col.copy(c.earth).lerp(c.light, smoothstep(0.1, 0.6, n1) * 0.7).lerp(c.dark, smoothstep(0.1, 0.6, -n1) * 0.6);
-        col.lerp(c.scrub, smoothstep(0.05, 0.5, n2) * 0.5);
-        col.lerp(c.basalt, smoothstep(0.22, 0.5, steep) * 0.6);
+        col.copy(c.earth).lerp(c.light, smoothstep(0.1, 0.6, n1) * 0.55).lerp(c.dark, smoothstep(0, 0.45, -n1) * 0.8);
+        col.lerp(c.scrub, smoothstep(0, 0.4, n2) * 0.6);
+        const cliff = smoothstep(0.16, 0.36, steep + n2 * 0.05);
+        rock = cliff;
+        // Arriba, la piedra de la ladera es más parda que la de la orilla
+        col.lerp(tmp.copy(c.basalt).lerp(c.dark, 0.5 * smoothstep(5, 12, h)), cliff * 0.85);
         // La orilla: arena negra abajo y callaos más claros arriba en las playas; lava en lo demás
         if (kind === 'beach') {
           const w = (1 - smoothstep(13, 17, d)) * (1 - smoothstep(3.6, 4.6, h));
-          col.lerp(C(PALETTE.blackSand).lerp(c.pebble, smoothstep(0.7, 2, h + n2 * 0.5)), w);
-        } else col.lerp(c.basalt, (1 - smoothstep(7, 12, d + n2 * 3)) * (1 - smoothstep(4, 6, h)));
+          stones = w;
+          rock *= 1 - w;
+          col.lerp(tmp.copy(c.sand).lerp(c.pebble, smoothstep(0.7, 2, h + n2 * 0.5)), w);
+        } else {
+          const w = (1 - smoothstep(7, 12, d + n2 * 3)) * (1 - smoothstep(4, 6, h));
+          rock = Math.max(rock, w);
+          col.lerp(c.basalt, w);
+        }
         for (const { pad, a } of pads) {
           if (!inArea(a, x, z)) continue;
           const w = 1 - smoothstep(0, pad.soft, polygonDistance(x, z, a.poly));
-          if (w > 0 && pad.surface !== 'earth') col.lerp(pad.surface === 'pebbles' ? c.sand : pad.surface === 'rock' ? c.basalt : c.concrete, w);
+          if (w <= 0 || pad.surface === 'earth') continue;
+          if (pad.surface === 'concrete') {
+            // La losa ya pone el hormigón: el suelo solo se tiñe en llano, para rellenar hasta las fachadas sin dejar dientes donde cae
+            const fill = smoothstep(0.4, 0.8, w) * (1 - smoothstep(0.06, 0.2, steep));
+            hard = Math.max(hard, fill);
+            rock *= 1 - fill;
+            stones *= 1 - fill;
+            col.lerp(c.concrete, fill);
+            continue;
+          }
+          rock = lerp(rock, pad.surface === 'rock' ? 1 : 0, w);
+          stones = lerp(stones, pad.surface === 'pebbles' ? 1 : 0, w);
+          col.lerp(pad.surface === 'pebbles' ? c.sand : c.basalt, w);
         }
-        col.lerp(c.wet, (1 - smoothstep(-0.3, 0.8, h)) * 0.7);
+        col.lerp(c.wet, wet * 0.7);
         const r = Math.hypot(x - parking.x, z - parking.z);
         col.lerp(c.asphalt, 1 - smoothstep(PARKING.radius - 0.6, PARKING.radius + 0.6, r));
         // Oclusión falsa: el suelo se oscurece al pie de las casas
@@ -305,16 +447,23 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
         col.multiplyScalar(ao);
       }
       colors.set([col.r, col.g, col.b], k * 3);
+      mix.set([rock * 255, stones * 255, hard * 255, wet * 255], k * 4);
     }
-  return colors;
+  return { colors, mix };
+}
+
+/** Lo que sale del bloque se aplasta contra su canto */
+function clampToBlock(geometry: THREE.BufferGeometry) {
+  const p = geometry.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, clamp(p.getX(i), WORLD.minX, WORLD.maxX), p.getY(i), clamp(p.getZ(i), WORLD.minZ, WORLD.maxZ));
 }
 
 /** Las losas de hormigón de paseos y plazas, con su canto */
 function buildSlabs(textureSize: number) {
   const group = new THREE.Group();
-  const map = createConcreteTexture(textureSize);
-  map.repeat.set(1 / 5, 1 / 5);
-  const material = new THREE.MeshStandardMaterial({ color: PALETTE.concrete, map, roughness: 0.95 });
+  const material = wornMaterial(createWearTexture(textureSize), 'plain');
+  material.vertexColors = false;
+  material.color.set(PALETTE.concrete);
   for (const pad of PADS) {
     if (pad.surface !== 'concrete') continue;
     // Shape trabaja en XY: se dibuja con y = -z y se tumba
@@ -322,6 +471,8 @@ function buildSlabs(textureSize: number) {
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(0, pad.level - 1.53, 0);
+    clampToBlock(geometry);
+    geometry.setAttribute('aFoot', new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count).fill(9), 1));
     const mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.castShadow = true;
@@ -330,33 +481,104 @@ function buildSlabs(textureSize: number) {
   return group;
 }
 
+/** Lo que baja el canto de un camino */
+const SKIRT = 0.6;
+
+/** Secciones de un camino, sin sus tramos escalonados: una por metro largo y otra en inglete en cada esquina */
+function ribbonRuns({ spec, line, length }: PathLine) {
+  type Section = { x: number; z: number; nx: number; nz: number; along: number };
+  const runs: Section[][] = [[]];
+  const half = spec.width / 2;
+  const legs = line.slice(1).map((b, i) => {
+    const a = line[i];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    return { a, b, len, dx: (b.x - a.x) / len, dz: (b.z - a.z) / len, stepped: !!spec.flights?.includes(i) };
+  });
+  // En cada esquina, la sección va en la bisectriz; `trim` es lo que la curva se come del tramo
+  const corners = line.map((p, i) => {
+    const before = legs[i - 1];
+    const after = legs[i];
+    const single = !before || before.stepped ? after : !after || after.stepped ? before : null;
+    if (single) return { ...p, nx: -single.dz, nz: single.dx, trim: 0 };
+    const mx = before.dx + after.dx;
+    const mz = before.dz + after.dz;
+    const size = Math.hypot(mx, mz);
+    const scale = Math.min(1.6, 2 / size);
+    return { ...p, nx: (-mz / size) * scale, nz: (mx / size) * scale, trim: half * Math.sqrt(Math.max(0, 4 / (size * size) - 1)) };
+  });
+  let along = 0;
+  legs.forEach((leg, i) => {
+    if (leg.stepped) {
+      runs.push([]);
+      along += leg.len;
+      return;
+    }
+    const run = runs[runs.length - 1];
+    const from = corners[i];
+    const to = corners[i + 1];
+    if (!run.length) run.push({ ...from, along });
+    const count = Math.ceil(leg.len / 1.2);
+    for (let s = 1; s < count; s++) {
+      const d = (s / count) * leg.len;
+      if (d <= from.trim || d >= leg.len - to.trim) continue;
+      run.push({ x: leg.a.x + leg.dx * d, z: leg.a.z + leg.dz * d, nx: -leg.dz, nz: leg.dx, along: along + d });
+    }
+    along += leg.len;
+    run.push({ ...to, along: Math.min(along, length) });
+  });
+  return runs.filter((run) => run.length > 1);
+}
+
 /** Cintas de camino y carretera, apoyadas en la rasante */
 function buildPaths(field: Heightfield) {
   const group = new THREE.Group();
-  const colors = { concrete: PALETTE.path, dirt: PALETTE.earthLight, asphalt: PALETTE.asphalt };
+  const colors = { concrete: PALETTE.concrete, dirt: PALETTE.earthLight, asphalt: PALETTE.asphalt };
+  const wear = createWearTexture(256);
+  const surface = (hex: string) => {
+    const material = wornMaterial(wear, 'plain');
+    Object.assign(material, { vertexColors: false, color: new THREE.Color(hex), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    return material;
+  };
+  const materials = { concrete: surface(colors.concrete), dirt: surface(colors.dirt), asphalt: surface(colors.asphalt) };
   for (const path of field.paths) {
-    const steps = Math.ceil(path.length / 1.2);
+    // Solo lo que pasa por el bloque
+    if (!path.line.some((p) => p.x > WORLD.minX - 20 && p.x < WORLD.maxX + 20 && p.z > WORLD.minZ - 20 && p.z < WORLD.maxZ + 20)) continue;
     const positions: number[] = [];
-    for (let s = 0; s <= steps; s++) {
-      const along = (s / steps) * path.length;
-      const p = pointAlong(path.line, along);
-      const half = path.spec.width / 2;
-      for (const side of [-1, 1]) {
-        const x = p.x - p.dz * half * side;
-        const z = p.z + p.dx * half * side;
-        // Nunca por debajo del suelo ya tallado
-        positions.push(x, Math.max(pathLevel(path, along), field.sample(x, z)) + 0.07, z);
+    const index: number[] = [];
+    for (const run of ribbonRuns(path)) {
+      const first = positions.length / 3;
+      // Lo que cae entero fuera del bloque no se dibuja: aplastado contra el canto, se vería como una raya
+      const reach = path.spec.width * 0.8;
+      const outside = run.map(({ x, z }) => x < WORLD.minX - reach || x > WORLD.maxX + reach || z < WORLD.minZ - reach || z > WORLD.maxZ + reach);
+      run.forEach(({ x: cx, z: cz, nx, nz, along }) => {
+        const half = path.spec.width / 2;
+        const edge = [-1, 1].map((side) => {
+          const x = clamp(cx + nx * half * side, WORLD.minX, WORLD.maxX);
+          const z = clamp(cz + nz * half * side, WORLD.minZ, WORLD.maxZ);
+          // Nunca por debajo del suelo ya tallado, salvo si el camino lleva su propia rasante
+          const level = pathLevel(path, along);
+          return { x, z, y: (path.spec.grade ? level : Math.max(level, field.sample(x, z))) + PAVING };
+        });
+        // El canto baja por los dos lados, para que no flote donde la ladera cae
+        const [a, b] = edge;
+        positions.push(a.x, a.y - SKIRT, a.z, a.x, a.y, a.z, a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y, b.z, b.x, b.y - SKIRT, b.z);
+      });
+      for (let s = 0; s < run.length - 1; s++) {
+        if (outside[s] || outside[s + 1]) continue;
+        for (const strip of [0, 2, 4]) {
+          const i = first + s * 6 + strip;
+          index.push(i, i + 1, i + 6, i + 6, i + 1, i + 7);
+        }
       }
     }
-    const index: number[] = [];
-    for (let s = 0; s < steps; s++) index.push(s * 2, s * 2 + 1, s * 2 + 2, s * 2 + 2, s * 2 + 1, s * 2 + 3);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('aFoot', new THREE.Float32BufferAttribute(new Float32Array(positions.length / 3).fill(9), 1));
     geometry.setIndex(index);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.MeshStandardMaterial({ color: colors[path.spec.surface], roughness: 0.96, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      materials[path.spec.surface],
     );
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -364,62 +586,63 @@ function buildPaths(field: Heightfield) {
   return group;
 }
 
-/** Altura de las laderas del fondo, fuera del terreno de detalle */
-function backdropHeight(x: number, z: number) {
-  const out = Math.hypot(Math.max(WORLD.minX - x, x - WORLD.maxX, 0), Math.max(WORLD.minZ - z, z - WORLD.maxZ, 0));
-  const h = lerp(nearRelief(x, z), farRelief(x, z), smoothstep(0, 220, out));
-  // El mar queda por debajo del agua, sin asomar
-  return h < 1.5 ? -14 : h + fbm(x * 0.012, z * 0.012, 4) * 9 * smoothstep(60, 500, out);
-}
-
-/** Altura del suelo en cualquier punto, dentro o fuera del terreno de detalle */
+/** Altura del suelo en cualquier punto; fuera del bloque no hay nada */
 export function groundHeight(field: Heightfield, x: number, z: number) {
   const inside = x >= WORLD.minX && x <= WORLD.maxX && z >= WORLD.minZ && z <= WORLD.maxZ;
-  return inside ? field.sample(x, z) : backdropHeight(x, z);
+  return inside ? field.sample(x, z) : -Infinity;
 }
 
-/** Las laderas del fondo, con un hueco donde va el terreno de detalle */
-function buildBackdrop() {
-  const axis = (min: number, max: number, from: number, to: number) => {
-    const lines: number[] = [];
-    for (let v = min, step = 18; v > from; v -= step, step *= 1.22) lines.unshift(v);
-    for (let i = 1; i < 16; i++) lines.push(lerp(min, max, i / 16));
-    for (let v = max, step = 18; v < to; v += step, step *= 1.22) lines.push(v);
-    return lines;
-  };
-  const xs = axis(WORLD.minX, WORLD.maxX, -3100, 2900);
-  const zs = axis(WORLD.minZ, WORLD.maxZ, -2900, 2900);
+/** El borde del bloque, en el sentido en que las caras miran hacia fuera */
+export function blockEdge(field: Heightfield) {
+  const { cols, rows } = field;
+  const out: { x: number; z: number; ground: number; nx: number; nz: number }[][] = [[], [], [], []];
+  const at = (i: number, j: number, nx: number, nz: number) => ({ x: field.x(i), z: field.z(j), ground: field.heights[j * cols + i], nx, nz });
+  for (let i = 0; i < cols; i++) {
+    out[0].push(at(i, rows - 1, 0, 1));
+    out[1].push(at(cols - 1 - i, 0, 0, -1));
+  }
+  for (let j = 0; j < rows; j++) {
+    out[2].push(at(cols - 1, rows - 1 - j, 1, 0));
+    out[3].push(at(0, j, -1, 0));
+  }
+  return out;
+}
+
+/** Los cantos del bloque: la roca cortada, desde el suelo hasta la base */
+function buildSides(field: Heightfield, lava: THREE.Texture) {
   const positions: number[] = [];
-  const colors: number[] = [];
-  const low = C(PALETTE.earth).lerp(C(PALETTE.scrubGround), 0.5);
-  const high = C(PALETTE.ridge);
-  const tmp = new THREE.Color();
-  for (const z of zs)
-    for (const x of xs) {
-      const h = backdropHeight(x, z);
-      positions.push(x, h, z);
-      tmp.copy(low).lerp(high, smoothstep(0, 110, h + fbm(x * 0.006, z * 0.006, 3) * 90));
-      // El suelo de cerca lleva una textura que lo oscurece: aquí se iguala a mano
-      tmp.multiplyScalar(0.66);
-      colors.push(tmp.r, tmp.g, tmp.b);
+  const normals: number[] = [];
+  const index: number[] = [];
+  for (const side of blockEdge(field)) {
+    const first = positions.length / 3;
+    for (const p of side) {
+      positions.push(p.x, p.ground, p.z, p.x, WORLD.bottom, p.z);
+      normals.push(p.nx, 0, p.nz, p.nx, 0, p.nz);
     }
+    for (let i = 0; i < side.length - 1; i++) {
+      const a = first + i * 2;
+      index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+    }
+  }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  const inside = (v: number[], i: number, min: number, max: number) => v[i] >= min - 0.01 && v[i + 1] <= max + 0.01;
-  geometry.setIndex(gridIndex(xs.length, zs.length, (i, j) => inside(xs, i, WORLD.minX, WORLD.maxX) && inside(zs, j, WORLD.minZ, WORLD.maxZ)));
-  geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-  mesh.name = 'laderas';
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex(index);
+  const material = lavaMaterial(lava, 9, 0.25);
+  material.color.set(PALETTE.cut);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'cantos';
   return mesh;
 }
 
 /** ¿Hay algo construido a menos de `margin` metros? Para no plantar ni dejar rocas encima */
 export function createOccupancy(field: Heightfield, margin: number) {
   const polys = [...HOUSES.map((h) => h.plan), ...CONTEXT.map((c) => c.plan), ...PADS.filter((p) => p.surface === 'concrete').map((p) => p.poly)].map((p) => area(p, margin));
+  const stairs = STAIRS.map((s) => ({ line: [toWorld(s.from), toWorld(s.to)], half: s.width / 2 }));
   const parking = toWorld(PARKING.center);
   return (x: number, z: number) =>
     polys.some((a) => inArea(a, x, z) && polygonDistance(x, z, a.poly) < margin) ||
     field.paths.some((p) => lineDistance(x, z, p.line).dist < p.spec.width / 2 + margin) ||
+    stairs.some((s) => lineDistance(x, z, s.line).dist < s.half + margin) ||
     Math.hypot(x - parking.x, z - parking.z) < PARKING.radius + margin;
 }

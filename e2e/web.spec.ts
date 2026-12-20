@@ -159,8 +159,83 @@ test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no pu
   await expect(water).toHaveAttribute('aria-pressed', 'true');
   await water.click();
   await expect(water).toHaveAttribute('aria-pressed', 'false');
+  // Acercarse deja de ser una vista predefinida
+  await scene.getByRole('button', { name: 'Acercar', exact: true }).click();
+  await expect(views.getByRole('button', { name: 'Desde el mar' })).toHaveAttribute('aria-pressed', 'false');
   await scene.getByRole('button', { name: 'Volver a la vista inicial' }).click();
   await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'true');
+  // Las señales llevan a cada lugar y se esconden al llegar
+  const plaza = scene.getByRole('group', { name: 'Lugares' }).getByRole('button', { name: 'La plaza' });
+  await plaza.click();
+  await expect(plaza).toBeHidden();
+  await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});
+
+test('sin WebGL 2 se enseña una imagen de la reconstrucción', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/reconstruccion/');
+  const scene = page.getByRole('region', { name: 'Reconstrucción en 3D de Cho Vito' });
+  await expect(scene.getByText('necesita WebGL 2')).toBeVisible();
+  const image = scene.getByRole('img', { name: /vista desde el aire/ });
+  await expect(image).toBeVisible();
+  expect(await image.evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
+  await expect(scene.getByRole('group', { name: 'Vistas' })).toHaveCount(0);
+});
+
+test('si la maqueta no se descarga, lo dice y se puede volver a la reconstrucción', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route(/maqueta.*\.bin/, (route) => route.abort());
+  await page.goto('/reconstruccion/');
+  const modes = page.getByRole('group', { name: 'Modo' });
+  await modes.getByRole('button', { name: 'Maqueta con IA' }).click();
+  const model = page.getByRole('region', { name: 'Maqueta en 3D de Cho Vito' });
+  await expect(model.getByText(/No se ha podido montar|necesita WebGL 2/)).toBeVisible();
+  await expect(model.getByRole('group', { name: 'Vistas' })).toHaveCount(0);
+  await modes.getByRole('button', { name: 'Reconstrucción' }).click();
+  await expect(page.getByRole('region', { name: 'Reconstrucción en 3D de Cho Vito' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('la maqueta con IA se carga al elegirla, avisa de lo que es y se puede volver', async ({ page }) => {
+  const errors: string[] = [];
+  const models: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => /maqueta/.test(r.url()) && models.push(r.url()));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/reconstruccion/');
+  const modes = page.getByRole('group', { name: 'Modo' });
+  const scene = page.getByRole('region', { name: 'Reconstrucción en 3D de Cho Vito' });
+  const model = page.getByRole('region', { name: 'Maqueta en 3D de Cho Vito' });
+  const warning = page.getByText('la ha generado una inteligencia artificial');
+  await expect(scene).toBeVisible();
+  await expect(warning).toBeHidden();
+  // Pesa: no se descarga hasta que se pide
+  expect(models).toEqual([]);
+
+  await modes.getByRole('button', { name: 'Maqueta con IA' }).click();
+  await expect(modes.getByRole('button', { name: 'Maqueta con IA' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(warning).toBeVisible();
+  await expect(model).toBeVisible();
+  await expect(scene).toHaveCount(0);
+  if (!(await model.getByText('necesita WebGL 2').isVisible())) {
+    await expect(model.getByRole('status')).toHaveCount(0, { timeout: 20_000 });
+    const aerial = model.getByRole('button', { name: 'Vista aérea' });
+    await expect(aerial).toHaveAttribute('aria-pressed', 'true');
+    // Se navega igual que la reconstrucción: también por los lugares señalados
+    const square = model.getByRole('button', { name: 'La plaza' });
+    await square.click();
+    await expect(aerial).toHaveAttribute('aria-pressed', 'false');
+    await expect(square).toBeHidden();
+  }
+
+  await modes.getByRole('button', { name: 'Reconstrucción' }).click();
+  await expect(scene).toBeVisible();
+  await expect(model).toHaveCount(0);
+  await expect(warning).toBeHidden();
   expect(errors).toEqual([]);
 });
 
