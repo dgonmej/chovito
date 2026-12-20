@@ -50,4 +50,8 @@ jobs:
           printf '%s\n' "$CLAVE" > ~/.ssh/despliegue
           chmod 600 ~/.ssh/despliegue
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -rlz --delete --chmod=D2775,F664 -e "ssh -i ~/.ssh/despliegue -o IdentitiesOnly=yes" dist/ "autodeployer@$HOST:"
+          # Primero los archivos y después las páginas, y lo antiguo se borra al final: así ninguna página publicada
+          # pide algo que no está (Cloudflare y el navegador guardarían ese 404)
+          subir() { rsync -rlz --chmod=D2775,F664 -e "ssh -i ~/.ssh/despliegue -o IdentitiesOnly=yes" "$@" dist/ "autodeployer@$HOST:"; }
+          subir --exclude '*.html'
+          subir --delete-after
