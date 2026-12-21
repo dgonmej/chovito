@@ -1,10 +1,10 @@
 /*
  * Galería (CV-04): las fotos vienen del álbum público «chovito» de la biblioteca de dgonmej-api. Antes de
- * compilar se descargan sus variantes (AVIF y WebP en varios anchos, ya optimizadas) a public/fotos/ y sus
- * datos a src/data/fotos.json, las dos cosas fuera de git. Así se sirven desde el propio dominio (la CSP solo
+ * compilar se descargan sus variantes (AVIF y WebP en varios anchos, ya optimizadas) a public/photos/ y sus
+ * datos a src/data/photos.json, las dos cosas fuera de git. Así se sirven desde el propio dominio (la CSP solo
  * deja imágenes de aquí) y la web sigue siendo estática.
  *
- * Si la API no responde, se compila sin fotos, salvo con FOTOS_OBLIGATORIAS=1 (el despliegue): ahí falla
+ * Si la API no responde, se compila sin fotos, salvo con PHOTOS_REQUIRED=1 (el despliegue): ahí falla
  * antes de publicar una galería vacía por error.
  */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,9 +12,9 @@ import { join } from 'node:path';
 
 const API = process.env.DGONMEJ_API ?? 'https://dgonmej.com';
 const ALBUM = 'chovito';
-const FILES = new URL('../public/fotos/', import.meta.url).pathname;
+const FILES = new URL('../public/photos/', import.meta.url).pathname;
 const DATA = new URL('../src/data/', import.meta.url).pathname;
-const required = process.env.FOTOS_OBLIGATORIAS === '1';
+const required = process.env.PHOTOS_REQUIRED === '1';
 const VARIANT = /^\/api\/fotos\/([a-f0-9]{24}-\d{2,4}\.(avif|webp))$/;
 /** Las variantes pesan menos de 300 KB; con margen */
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -60,7 +60,7 @@ async function download(path) {
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length > MAX_BYTES || !looksLike(buf, format)) throw new Error(`${name} no parece una imagen ${format} válida`);
   writeFileSync(file, buf);
-  return `/fotos/${name}`;
+  return `/photos/${name}`;
 }
 
 async function fromLibrary() {
@@ -110,5 +110,5 @@ try {
   if (required) throw err;
   console.warn(`Sin fotos de la galería: ${err.message}`);
 }
-writeFileSync(join(DATA, 'fotos.json'), JSON.stringify(photos, null, 2) + '\n');
+writeFileSync(join(DATA, 'photos.json'), JSON.stringify(photos, null, 2) + '\n');
 console.log(`${photos.length} fotos del álbum «${ALBUM}»`);

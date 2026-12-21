@@ -1,7 +1,7 @@
 /*
  * Ejemplo de integración en Angular (componente independiente, Angular 17 o posterior).
  *
- * 1. Compila el módulo suelto en este repositorio (npm run compilar:3d) y copia dist-reconstruccion/chovito-3d.js
+ * 1. Compila el módulo suelto en este repositorio (npm run build:3d) y copia dist-reconstruction/chovito-3d.js
  *    junto a este componente, con chovito-3d.d.ts (los tipos). Lleva Three.js dentro: no hay que instalar nada más.
  * 2. Usa el componente:  <app-cho-vito-3d view="aerial" />
  *

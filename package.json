@@ -6,18 +6,18 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "fotos": "node scripts/fotos.mjs",
-    "predev": "npm run fotos",
+    "photos": "node scripts/photos.mjs",
+    "predev": "npm run photos",
     "dev": "astro dev --port 4333",
-    "prebuild": "npm run fotos",
+    "prebuild": "npm run photos",
     "build": "astro build",
     "preview": "astro preview --port 4333",
-    "comprobar-lock": "scripts/check-lock.sh",
+    "check-lock": "scripts/check-lock.sh",
     "test:e2e": "playwright test",
-    "precheck": "npm run fotos",
+    "precheck": "npm run photos",
     "check": "astro check",
-    "compilar:3d": "vite build --config vite.reconstruccion.config.ts",
-    "ejemplo:3d": "vite --config vite.reconstruccion.config.ts --port 4334 --open /examples/html/"
+    "build:3d": "vite build --config vite.reconstruction.config.ts",
+    "example:3d": "vite --config vite.reconstruction.config.ts --port 4334 --open /examples/html/"
   },
   "dependencies": {
     "@fontsource/newsreader": "^5.3.1",

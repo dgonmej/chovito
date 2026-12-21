@@ -6,7 +6,7 @@
  *   const scene = mountChoVitoModel(document.querySelector('#maqueta'));
  *
  * Se maneja igual que la reconstrucción (ver ../index.ts). No sigue el plano real: es una pieza de ambiente.
- * Los archivos salen de scripts/maqueta.mjs.
+ * Los archivos salen de scripts/scale-model.mjs.
  */
 import * as THREE from 'three';
 import type { MarkerSpec, ViewName, ViewSpec } from '../layout.ts';
@@ -14,8 +14,8 @@ import { PALETTE } from '../palette.ts';
 import { qualitySettings } from '../quality.ts';
 import { disposeScene, mountStage, type ChoVitoOptions, type ChoVitoScene, type StageBuild, type StageContext } from '../stage.ts';
 import { unpackModel, type ModelPart } from './unpack.ts';
-import geometryUrl from './maqueta.bin?url';
-import textureUrl from './maqueta.webp?url';
+import geometryUrl from './scale-model.bin?url';
+import textureUrl from './scale-model.webp?url';
 
 /** Metros aproximados por unidad del modelo (que va de -1 a 1), para que el oleaje y la cámara tengan medidas normales */
 const SCALE = 75;

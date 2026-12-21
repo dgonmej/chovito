@@ -1,7 +1,7 @@
 /*
  * Convierte la maqueta (GLB con meshopt) en los dos archivos que carga src/reconstruction/model/:
  *
- *   node scripts/maqueta.mjs ruta/al/chovito-exp.glb
+ *   node scripts/scale-model.mjs ruta/al/chovito-exp.glb
  *
  * La web no permite WebAssembly ni blob: (Content-Security-Policy), que es lo que necesitan el descompresor de meshopt
  * y las texturas dentro de un GLB. Aquí se descomprime una vez y se guarda la geometría en diferencias, por planos de
@@ -91,8 +91,8 @@ for (const [p, primitive] of gltf.meshes[0].primitives.entries()) {
 }
 
 const packed = gzipSync(Buffer.concat([Buffer.from(Uint32Array.from(header).buffer), ...planes]), { level: 9 });
-writeFileSync(new URL('maqueta.bin', OUT), packed);
+writeFileSync(new URL('scale-model.bin', OUT), packed);
 const image = gltf.bufferViews[gltf.images[0].bufferView];
 const texture = await sharp(Buffer.from(bytes(image))).webp({ quality: 82 }).toBuffer();
-writeFileSync(new URL('maqueta.webp', OUT), texture);
+writeFileSync(new URL('scale-model.webp', OUT), texture);
 console.log(`geometría ${(packed.length / 1024) | 0} KB, textura ${(texture.length / 1024) | 0} KB (el GLB, ${(glb.length / 1024) | 0} KB)`);

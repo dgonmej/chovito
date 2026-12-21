@@ -10,8 +10,8 @@ depende del resto de la web y se puede montar en cualquier página.
 ```bash
 npm install
 npm run dev            # la web: http://localhost:4333/reconstruccion/
-npm run ejemplo:3d     # la escena sola en una página de ejemplo: http://localhost:4334/examples/html/
-npm run compilar:3d    # el módulo suelto: dist-reconstruccion/chovito-3d.js (Three.js incluido, ~200 KB comprimido)
+npm run example:3d     # la escena sola en una página de ejemplo: http://localhost:4334/examples/html/
+npm run build:3d    # el módulo suelto: dist-reconstruction/chovito-3d.js (Three.js incluido, ~200 KB comprimido)
 ```
 
 ## Cómo se usa
@@ -56,8 +56,8 @@ scene.dispose();          // al desmontar: para el bucle, libera la GPU y quita 
   inicial. La aérea se aleja lo justo para que quepa el bloque entero y, en vertical, se mira más de frente.
 - Botones para acercar y alejar, y señales sobre la plaza, las casas del risco y la cala que llevan hasta cada sitio. Solo salen de
   lejos, y se esconden si no caben, si pisan a otra o si hay una loma por medio.
-- Si el navegador no puede con el 3D, se enseña una captura (`src/assets/reconstruccion.webp`). Se rehace con
-  `node scripts/captura-3d.mjs` cuando cambie el aspecto de la escena.
+- Si el navegador no puede con el 3D, se enseña una captura (`src/assets/reconstruction.webp`). Se rehace con
+  `node scripts/capture-3d.mjs` cuando cambie el aspecto de la escena.
 - Con movimiento reducido, los cambios de vista son instantáneos y el mar empieza quieto.
 
 ## Cómo está hecha
@@ -108,7 +108,7 @@ de 2008 y la página lo avisa. Solo se descarga si se elige (unos 2,4 MB), y ent
 | `stage.ts` | Lo común a los dos modos: montaje, interfaz, cámara, pantalla completa, tamaño y bucle de dibujo. |
 | `model/index.ts` | La escena de la maqueta: luces, vistas, señales, límites y el mar animado (`mountChoVitoModel`). |
 | `model/unpack.ts` | Abre la geometría empaquetada. |
-| `model/maqueta.bin` y `.webp` | Geometría y textura. Se generan con `node scripts/maqueta.mjs ruta/al/modelo.glb`. |
+| `model/scale-model.bin` y `.webp` | Geometría y textura. Se generan con `node scripts/scale-model.mjs ruta/al/modelo.glb`. |
 
 No se usa el GLB directamente porque su compresión (meshopt) necesita WebAssembly y sus texturas, `blob:`, y la
 `Content-Security-Policy` de la web no permite ninguna de las dos cosas.

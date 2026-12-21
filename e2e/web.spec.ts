@@ -124,8 +124,8 @@ test('la galería enseña las fotos del álbum con su pie, o invita a compartirl
   const img = first.getByRole('img');
   await expect(img).toHaveAttribute('alt', /\S/);
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
-  await expect(first.locator('source[type="image/avif"]')).toHaveAttribute('srcset', /^\/fotos\/.+ \d+w/);
-  await expect(first.getByRole('link', { name: /^Ver la foto entera/ })).toHaveAttribute('href', /^\/fotos\/[a-f0-9]{24}-\d+\.webp$/);
+  await expect(first.locator('source[type="image/avif"]')).toHaveAttribute('srcset', /^\/photos\/.+ \d+w/);
+  await expect(first.getByRole('link', { name: /^Ver la foto entera/ })).toHaveAttribute('href', /^\/photos\/[a-f0-9]{24}-\d+\.webp$/);
   // Las fotos con licencia Creative Commons la enlazan, junto a su fuente, como pide la licencia
   for (const link of await gallery.locator('a[rel~="license"]').all()) {
     await expect(link).toHaveAttribute('href', /^https:\/\/creativecommons\.org\/licenses\/[a-z-]+\/\d\.\d\/deed\.es$/);
@@ -190,7 +190,7 @@ test('sin WebGL 2 se enseña una imagen de la reconstrucción', async ({ page })
 test('si la maqueta no se descarga, lo dice y se puede volver a la reconstrucción', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route(/maqueta.*\.bin/, (route) => route.abort());
+  await page.route(/scale-model.*\.bin/, (route) => route.abort());
   await page.goto('/reconstruccion/');
   const modes = page.getByRole('group', { name: 'Modo' });
   await modes.getByRole('button', { name: 'Maqueta con IA' }).click();

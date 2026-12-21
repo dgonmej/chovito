@@ -1,15 +1,15 @@
 ---
 /*
- * Galería (CV-04): las fotos del álbum «chovito» de la biblioteca de dgonmej-api, que scripts/fotos.mjs descarga
+ * Galería (CV-04): las fotos del álbum «chovito» de la biblioteca de dgonmej-api, que scripts/photos.mjs descarga
  * al compilar. Cada una con su pie y su crédito; recortada en 3:2 alrededor de su punto de enfoque y, al pulsarla,
  * entera. Solo fotos con permiso: se eligen en el panel. Si la foto tiene licencia o fuente (las de Flickr, con
  * Creative Commons), el pie las enlaza, como pide la licencia.
  */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import data from '../../data/fotos.json';
+import data from '../../data/photos.json';
 
-/** Lo que guarda scripts/fotos.mjs de cada foto (FotoPublica de dgonmej-api, con las rutas ya locales) */
+/** Lo que guarda scripts/photos.mjs de cada foto (FotoPublica de dgonmej-api, con las rutas ya locales) */
 type Photo = {
   id: string;
   titulo: string;
