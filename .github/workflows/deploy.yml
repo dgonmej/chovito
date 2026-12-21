@@ -1,7 +1,7 @@
 # Compila la web y la sube al servidor (/srv/apps/chovito) cuando un cambio llega a main y pasa la comprobación,
 # o a mano desde la pestaña Actions.
 # Secretos del repo: DEPLOY_SSH_KEY (clave privada solo para esta web: en el servidor, el usuario
-# autodeployer solo puede escribir con rsync en su carpeta), DEPLOY_HOST y DEPLOY_KNOWN_HOSTS (mientras se cambian, valen también los antiguos DESPLIEGUE_*).
+# autodeployer solo puede escribir con rsync en su carpeta), DEPLOY_HOST y DEPLOY_KNOWN_HOSTS.
 name: Deploy
 
 on:
@@ -42,9 +42,9 @@ jobs:
         run: npm run build
       - name: Subir al servidor
         env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DESPLIEGUE_SSH_KEY }}
-          HOST: ${{ secrets.DEPLOY_HOST || secrets.DESPLIEGUE_HOST }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS || secrets.DESPLIEGUE_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/despliegue
