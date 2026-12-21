@@ -1,5 +1,5 @@
 /*
- * Abre la geometría que empaqueta scripts/maqueta.mjs: gzip, planos de bytes y diferencias con el valor anterior.
+ * Abre la geometría que empaqueta scripts/scale-model.mjs: gzip, planos de bytes y diferencias con el valor anterior.
  * Sin WebAssembly ni blob:, que la Content-Security-Policy de la web no permite.
  */
 export interface ModelPart {

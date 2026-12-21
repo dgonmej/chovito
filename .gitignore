@@ -6,8 +6,8 @@ dist
 # Playwright
 test-results/
 playwright-report/
-dist-reconstruccion/
+dist-reconstruction/
 
 # Galería: se descarga del álbum de dgonmej-api al compilar (CV-04)
-public/fotos/
-src/data/fotos.json
+public/photos/
+src/data/photos.json

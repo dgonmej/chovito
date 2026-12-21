@@ -22,7 +22,7 @@ export interface Chapter {
 export interface ChapterPhoto {
   caption: string;
   credit?: string;
-  /** Nombre base en public/img: «mar» -> /img/mar-672.avif, /img/mar-1000.webp… */
+  /** Nombre base en public/img: «mar» -> /img/sea-672.avif, /img/sea-1000.webp… */
   img?: string;
   alt?: string;
   /** Licencia Creative Commons, si la tiene: «CC BY-NC-SA 2.0» */
@@ -68,7 +68,7 @@ export const chapters: Chapter[] = [
     ],
     photo: {
       caption: 'Las casas que quedaban sobre el callao, el 11 de noviembre de 2012.',
-      img: 'mar',
+      img: 'sea',
       alt: 'Las casas blancas de Cho Vito escalonadas sobre la playa de callaos, con palmeras en la ladera y la central térmica al fondo.',
       ...flickr('8175568632', PRESS_CONFERENCE),
     },
@@ -85,7 +85,7 @@ export const chapters: Chapter[] = [
     ],
     photo: {
       caption: 'Dos vecinos llevan una tabla por la orilla, el 11 de noviembre de 2012.',
-      img: 'vida',
+      img: 'life',
       alt: 'Dos hombres llevan una tabla por la orilla, a contraluz, con el mar brillante y un cielo de nubes al fondo.',
       ...flickr('8175556997', PRESS_CONFERENCE),
     },
@@ -114,7 +114,7 @@ export const chapters: Chapter[] = [
     ],
     photo: {
       caption: 'Vecinos cuelgan una pancarta en el muro del paseo, el 11 de noviembre de 2012.',
-      img: 'lucha',
+      img: 'struggle',
       alt: 'Vecinos cuelgan en un muro de piedra una pancarta: «¡No a los derribos! Salvemos nuestras costas».',
       ...flickr('8175568507', PRESS_CONFERENCE),
     },
@@ -132,7 +132,7 @@ export const chapters: Chapter[] = [
     ],
     photo: {
       caption: 'Las máquinas en Cho Vito, el 16 de noviembre de 2012.',
-      img: 'derribos',
+      img: 'demolitions',
       alt: 'Una excavadora derriba una casa entre una nube de polvo, ante una fila de agentes de la Guardia Civil.',
       ...flickr('8192144368', EVICTION),
     },

@@ -1,6 +1,6 @@
 # Comprueba que el proyecto compila (y pasa tipos y tests donde los hay) en cada pull request y en cada
 # push a main. Se trabaja con una rama por tarea y un PR a main, que se fusiona con esta comprobación en verde.
-name: Comprobar
+name: Check
 
 on:
   pull_request:
@@ -8,14 +8,14 @@ on:
     branches: [main]
 
 concurrency:
-  group: comprobar-${{ github.ref }}
+  group: check-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  comprobar:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

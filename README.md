@@ -9,8 +9,8 @@ npm install
 npm run dev        # http://localhost:4333
 npm run check      # tipos
 npm run test:e2e   # compila y prueba todas las páginas en 4 anchos, claro y oscuro (npx playwright install webkit la primera vez)
-npm run ejemplo:3d   # la reconstrucción 3D sola, en una página de ejemplo (http://localhost:4334/examples/html/)
-npm run compilar:3d  # la reconstrucción 3D como módulo suelto para otras webs (dist-reconstruccion/chovito-3d.js)
+npm run example:3d   # la reconstrucción 3D sola, en una página de ejemplo (http://localhost:4334/examples/html/)
+npm run build:3d  # la reconstrucción 3D como módulo suelto para otras webs (dist-reconstruction/chovito-3d.js)
 ```
 
 ## Cómo está hecha
@@ -22,7 +22,7 @@ npm run compilar:3d  # la reconstrucción 3D como módulo suelto para otras webs
 - `src/components/`: la cabecera y el pie, `Photo.astro` (foto con pie de archivo, o el hueco mientras falta), `BeforeAfter.astro` (antes y ahora con una barra) y `SourceLinks.astro` (las fuentes de cada bloque).
 - `src/pages/`: la historia (`index.astro`), la ley explicada, el poblado, el poblado en 3D, el formulario de fotos (solo maquetado: no envía nada todavía) y las fuentes.
 - `src/reconstruction/`: la reconstrucción 3D del poblado con Three.js, un módulo independiente que se monta con
-  `mountChoVito(contenedor)`. Cómo se usa, cómo está hecha y cómo personalizarla: [`docs/reconstruccion-3d.md`](docs/reconstruccion-3d.md).
+  `mountChoVito(contenedor)`. Cómo se usa, cómo está hecha y cómo personalizarla: [`docs/reconstruction-3d.md`](docs/reconstruction-3d.md).
   Ejemplos de integración en HTML y Angular en `examples/`.
 
 La web sigue el modo claro u oscuro del sistema y no guarda nada en el navegador.
@@ -31,9 +31,9 @@ La web sigue el modo claro u oscuro del sistema y no guarda nada en el navegador
 
 Las fotos de `/fotos/` no están en el repo: viven en el álbum público `chovito` de la biblioteca de dgonmej-api (CV-04), con su autor, licencia, fecha, lugar y punto de enfoque, y se eligen en el panel. Solo fotos con permiso.
 
-- `npm run fotos` descarga sus variantes (AVIF y WebP) a `public/fotos/` y sus datos a `src/data/fotos.json`, fuera de git. `dev`, `build` y `check` lo hacen solos. Con `DGONMEJ_API=http://localhost:3001` se usa la API local.
+- `npm run photos` descarga sus variantes (AVIF y WebP) a `public/photos/` y sus datos a `src/data/photos.json`, fuera de git. `dev`, `build` y `check` lo hacen solos. Con `DGONMEJ_API=http://localhost:3001` se usa la API local.
 - Si la API no responde, se compila sin fotos; el despliegue, en cambio, falla antes de subir nada.
-- Al cambiar el álbum, la web no se actualiza sola: hay que relanzar «Desplegar» (`gh workflow run deploy.yml --repo dgonmej/chovito`).
+- Al cambiar el álbum, la web no se actualiza sola: hay que relanzar «Deploy» (`gh workflow run deploy.yml --repo dgonmej/chovito`).
 
 ## Al clonar el repositorio
 
@@ -45,7 +45,7 @@ Activa la comprobación del `package-lock.json` en Linux (con Docker) antes de s
 
 ## Despliegue
 
-Al fusionar en `main`, «Comprobar» prueba la web y, si pasa, «Desplegar» la sube a `/srv/apps/chovito`. La configuración de
+Al fusionar en `main`, «Check» prueba la web y, si pasa, «Deploy» la sube a `/srv/apps/chovito`. La configuración de
 nginx está en `deploy/`.
 
 ## Licencia

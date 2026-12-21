@@ -1,13 +1,13 @@
 # Compila la web y la sube al servidor (/srv/apps/chovito) cuando un cambio llega a main y pasa la comprobación,
 # o a mano desde la pestaña Actions.
-# Secretos del repo: DESPLIEGUE_SSH_KEY (clave privada solo para esta web: en el servidor, el usuario
-# autodeployer solo puede escribir con rsync en su carpeta), DESPLIEGUE_HOST y DESPLIEGUE_KNOWN_HOSTS.
-name: Desplegar
+# Secretos del repo: DEPLOY_SSH_KEY (clave privada solo para esta web: en el servidor, el usuario
+# autodeployer solo puede escribir con rsync en su carpeta), DEPLOY_HOST y DEPLOY_KNOWN_HOSTS (mientras se cambian, valen también los antiguos DESPLIEGUE_*).
+name: Deploy
 
 on:
-  # Al fusionar en main, solo cuando «Comprobar» ha pasado en verde (si falla, no se despliega)
+  # Al fusionar en main, solo cuando «Check» ha pasado en verde (si falla, no se despliega)
   workflow_run:
-    workflows: [Comprobar]
+    workflows: [Check]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 jobs:
-  desplegar:
-    # Desde «Comprobar», solo si ha ido bien; a mano, siempre
+  deploy:
+    # Desde «Check», solo si ha ido bien; a mano, siempre
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -38,16 +38,16 @@ jobs:
       # La galería viene del álbum de dgonmej-api (CV-04): si no responde, falla antes de publicarla vacía
       - name: Compilar con las fotos del álbum
         env:
-          FOTOS_OBLIGATORIAS: '1'
+          PHOTOS_REQUIRED: '1'
         run: npm run build
       - name: Subir al servidor
         env:
-          CLAVE: ${{ secrets.DESPLIEGUE_SSH_KEY }}
-          HOST: ${{ secrets.DESPLIEGUE_HOST }}
-          KNOWN_HOSTS: ${{ secrets.DESPLIEGUE_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY || secrets.DESPLIEGUE_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST || secrets.DESPLIEGUE_HOST }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS || secrets.DESPLIEGUE_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$CLAVE" > ~/.ssh/despliegue
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/despliegue
           chmod 600 ~/.ssh/despliegue
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           # Primero los archivos y después las páginas, y lo antiguo se borra al final: así ninguna página publicada

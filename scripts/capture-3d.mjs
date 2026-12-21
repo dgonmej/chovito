@@ -1,8 +1,8 @@
 /*
- * Vuelve a hacer la imagen que se enseña cuando el navegador no puede con el 3D (src/assets/reconstruccion.webp),
+ * Vuelve a hacer la imagen que se enseña cuando el navegador no puede con el 3D (src/assets/reconstruction.webp),
  * con el fondo transparente para que valga en claro y en oscuro. Necesita la web en marcha (npm run dev):
  *
- *   node scripts/captura-3d.mjs
+ *   node scripts/capture-3d.mjs
  */
 import { webkit } from '@playwright/test';
 import sharp from 'sharp';
@@ -24,5 +24,5 @@ await page.waitForTimeout(500);
 const data = await page.locator('.chovito-3d canvas').evaluate((canvas) => canvas.toDataURL('image/png'));
 await browser.close();
 await (await import('node:fs/promises')).mkdir('src/assets', { recursive: true });
-const { width, height, size } = await sharp(Buffer.from(data.split(',')[1], 'base64')).trim().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 80 }).toFile('src/assets/reconstruccion.webp');
-console.log(`reconstruccion.webp: ${width} × ${height}, ${Math.round(size / 1024)} KB`);
+const { width, height, size } = await sharp(Buffer.from(data.split(',')[1], 'base64')).trim().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 80 }).toFile('src/assets/reconstruction.webp');
+console.log(`reconstruction.webp: ${width} × ${height}, ${Math.round(size / 1024)} KB`);
