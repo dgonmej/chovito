@@ -33,7 +33,7 @@ Las fotos de `/fotos/` no están en el repo: viven en el álbum público `chovit
 
 - `npm run photos` descarga sus variantes (AVIF y WebP) a `public/photos/` y sus datos a `src/data/photos.json`, fuera de git. `dev`, `build` y `check` lo hacen solos. Con `DGONMEJ_API=http://localhost:3001` se usa la API local.
 - Si la API no responde, se compila sin fotos; el despliegue, en cambio, falla antes de subir nada.
-- Al cambiar el álbum, la web no se actualiza sola: hay que relanzar «Desplegar» (`gh workflow run deploy.yml --repo dgonmej/chovito`).
+- Al cambiar el álbum, la web no se actualiza sola: hay que relanzar «Deploy» (`gh workflow run deploy.yml --repo dgonmej/chovito`).
 
 ## Al clonar el repositorio
 
@@ -45,7 +45,7 @@ Activa la comprobación del `package-lock.json` en Linux (con Docker) antes de s
 
 ## Despliegue
 
-Al fusionar en `main`, «Comprobar» prueba la web y, si pasa, «Desplegar» la sube a `/srv/apps/chovito`. La configuración de
+Al fusionar en `main`, «Check» prueba la web y, si pasa, «Deploy» la sube a `/srv/apps/chovito`. La configuración de
 nginx está en `deploy/`.
 
 ## Licencia
