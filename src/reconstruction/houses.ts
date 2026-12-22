@@ -1,8 +1,8 @@
 /*
- * Las casas: cada una se levanta sobre su contorno del calco (layout.ts), con la cota de suelo y azotea que le toca.
- * Muros encalados, azoteas pintadas con pretil, tejados de teja y chapa, puertas y ventanas verdes donde la pared queda
- * a la vista (con su hueco en la pared), porches, balcones y celosías. También los muros, las escaleras, las barcas y demás detalles, y los
- * edificios del entorno en volumen. Todo se fusiona en pocas mallas (una por material) para dibujarlo deprisa.
+ * The houses: each one rises on its outline from the tracing (layout.ts), with its own floor and roof levels.
+ * Whitewashed walls, painted flat roofs with parapets, tile and sheet roofs, green doors and windows where the wall is
+ * exposed (with its opening in the wall), porches, balconies and lattices. Also the walls, the stairs, the boats and other details, and the
+ * surrounding buildings as volumes. Everything is merged into a few meshes (one per material) to draw it fast.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -25,7 +25,7 @@ const color = (hex: string) => new THREE.Color(hex);
 class Builder {
   readonly parts: Record<Bucket, THREE.BufferGeometry[]> = { wall: [], concrete: [], roofFlat: [], tile: [], tin: [], glass: [], trim: [], metal: [], cloth: [] };
 
-  /** Caja apoyada en y, centrada en x y z. footY es el suelo: desde ahí se mide la altura para ensuciar el pie de los muros */
+  /** Box resting on y, centred on x and z. footY is the ground: the height is measured from there to dirty the foot of the walls */
   box(bucket: Bucket, frame: THREE.Matrix4, size: [number, number, number], at: [number, number, number], tint: THREE.Color, footY?: number) {
     const g = new THREE.BoxGeometry(...size).toNonIndexed();
     g.translate(at[0], at[1] + size[1] / 2, at[2]);
@@ -40,7 +40,7 @@ class Builder {
     this.add(bucket, g, tint);
   }
 
-  /** Triángulos sueltos en coordenadas del mundo */
+  /** Loose triangles in world coordinates */
   triangles(bucket: Bucket, positions: number[], tint: THREE.Color, footY?: number) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -62,20 +62,20 @@ class Builder {
   }
 }
 
-/* ---------- Contornos ---------- */
+/* ---------- Outlines ---------- */
 
 interface Edge {
   a: Vec2;
   b: Vec2;
   length: number;
-  /** Hacia fuera */
+  /** Outwards */
   nx: number;
   nz: number;
-  /** Ejes de la fachada: x a lo largo, z hacia fuera, y desde el nivel del mar */
+  /** Facade axes: x along it, z outwards, y from sea level */
   frame: THREE.Matrix4;
 }
 
-/** Contorno en metros, siempre en el mismo sentido para que las normales miren hacia fuera */
+/** Outline in metres, always in the same direction so the normals face outwards */
 function outline(plan: HouseSpec['plan']) {
   const poly = plan.map(toWorld);
   const signed = poly.reduce((sum, p, i) => {
@@ -105,7 +105,7 @@ const same = (p: Vec2, q: Vec2) => Math.hypot(p.x - q.x, p.z - q.z) < 0.01;
 
 const seawardness = (e: Edge) => e.nx * SEAWARD.x + e.nz * SEAWARD.z;
 
-/** Altura del tejado en un punto: plana, o en caída hacia el mar */
+/** Roof height at a point: flat, or sloping towards the sea */
 function roofPlane(poly: Vec2[], top: number, fall: number) {
   const along = poly.map((p) => p.x * SEAWARD.x + p.z * SEAWARD.z);
   const min = Math.min(...along);
@@ -135,7 +135,7 @@ function wallBand(poly: Vec2[], from: number | ((p: Vec2) => number), y: (p: Vec
   return out;
 }
 
-/** Agranda un contorno (para aleros y zócalos) */
+/** Grows an outline (for eaves and plinths) */
 function grow(poly: Vec2[], by: number): Vec2[] {
   const es = edges(poly);
   return poly.map((p, i) => {
@@ -146,7 +146,7 @@ function grow(poly: Vec2[], by: number): Vec2[] {
   });
 }
 
-/* ---------- Una casa ---------- */
+/* ---------- One house ---------- */
 
 const ROOF: Record<RoofKind, string> = {
   red: PALETTE.roofRed, green: PALETTE.roofGreen, grey: PALETTE.roofGrey, white: PALETTE.roofWhite, tile: PALETTE.roofTile, tin: PALETTE.roofTin,
@@ -154,7 +154,7 @@ const ROOF: Record<RoofKind, string> = {
 
 const OUTLINES = HOUSES.map((h) => outline(h.plan));
 
-/** Hasta qué altura tapan la pared las casas vecinas y el terreno, en un punto junto a ella */
+/** Up to what height the neighbouring houses and the terrain cover the wall, at a point next to it */
 function coveredUpTo(field: Heightfield, x: number, z: number, self: number) {
   let top = field.sample(x, z);
   HOUSES.forEach((h, i) => {
@@ -170,10 +170,10 @@ interface Hole {
   h: number;
 }
 
-/** Lo que se hunde la carpintería en la pared */
+/** How far the joinery sinks into the wall */
 const RECESS = 0.16;
 
-/** Pared de una fachada con sus huecos, y las jambas de cada uno */
+/** Wall of a facade with its openings, and the jambs of each one */
 function wallFace(b: Builder, e: Edge, from: number, topA: number, topB: number, holes: Hole[], tint: THREE.Color, footY: number) {
   const half = e.length / 2;
   const shape = new THREE.Shape([new THREE.Vector2(-half, from), new THREE.Vector2(half, from), new THREE.Vector2(half, topB), new THREE.Vector2(-half, topA)]);
@@ -194,7 +194,7 @@ function opening(b: Builder, e: Edge, hole: Hole, kind: 'door' | 'window' | 'shu
   const { x, y, w, h } = hole;
   const z = -RECESS + 0.03;
   const frame = (fw: number, fh: number, fx: number, fy: number) => b.box('trim', e.frame, [fw, fh, 0.07], [x + fx, y + fy, z + 0.02], trim);
-  // Cerco de madera
+  // Wooden frame
   for (const s of [-1, 1]) frame(0.07, h, s * (w / 2 - 0.035), 0);
   frame(w, 0.07, 0, h - 0.07);
   if (kind === 'door') {
@@ -211,16 +211,16 @@ function opening(b: Builder, e: Edge, hole: Hole, kind: 'door' | 'window' | 'shu
     b.box('glass', e.frame, [w - 0.1, h - 0.1, 0.02], [x, y + 0.05, z - 0.01], color(PALETTE.glass));
     frame(0.05, h, 0, 0);
     frame(w, 0.04, 0, h * 0.62);
-    // Visillo en algunas
+    // Net curtain on some
     if (rnd.chance(0.35)) b.box('cloth', e.frame, [w * 0.42, h - 0.16, 0.005], [x - w * 0.24, y + 0.08, z + 0.006], color('#d8d2c4'));
   } else louvres(b, e, x, y + 0.07, w - 0.14, h - 0.14, z, trim);
-  // Contraventanas abiertas contra la pared
+  // Shutters open against the wall
   if (kind === 'window' && room > w * 2 + 0.25 && rnd.chance(0.6)) for (const s of [-1, 1]) louvres(b, e, x + s * (w * 0.75 + 0.05), y, w / 2, h, 0.035, trim);
-  // Alféizar
+  // Sill
   b.box('wall', e.frame, [w + 0.24, 0.07, 0.16], [x, y - 0.07, 0.04], color(PALETTE.wall.white));
 }
 
-/** Hoja de lamas */
+/** Louvred leaf */
 function louvres(b: Builder, e: Edge, x: number, y: number, w: number, h: number, z: number, trim: THREE.Color) {
   b.box('trim', e.frame, [w, h, 0.025], [x, y, z - 0.012], trim.clone().multiplyScalar(0.55));
   for (const s of [-1, 1]) b.box('trim', e.frame, [0.05, h, 0.04], [x + s * (w / 2 - 0.025), y, z], trim);
@@ -228,7 +228,7 @@ function louvres(b: Builder, e: Edge, x: number, y: number, w: number, h: number
   for (let i = 0; i < n; i++) b.box('trim', e.frame, [w - 0.08, 0.055, 0.03], [x, y + 0.02 + ((h - 0.04) * i) / n, z + 0.004], trim.clone().multiplyScalar(0.92));
 }
 
-/** Maceta con una pita o un áloe */
+/** Pot with an agave or an aloe */
 function pot(b: Builder, rnd: Random, at: THREE.Matrix4) {
   const r = rnd.range(0.14, 0.22);
   b.cylinder('concrete', at, r, r * 1.7, [0, 0, 0], color(PALETTE.clay), 10);
@@ -243,7 +243,7 @@ function pot(b: Builder, rnd: Random, at: THREE.Matrix4) {
   }
 }
 
-/** Celosía de bloque: pilarcillos y cruces, el antepecho típico de las terrazas */
+/** Block lattice: small pillars and crosses, the typical terrace parapet */
 function lattice(b: Builder, frame: THREE.Matrix4, length: number, y: number, z: number, tint: THREE.Color) {
   const h = 0.75;
   b.box('wall', frame, [length, 0.12, 0.16], [0, y, z], tint);
@@ -259,14 +259,14 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
   const sides = edges(poly);
   const wall = color(PALETTE.wall[house.tint ?? 'white']).multiplyScalar(rnd.range(0.95, 1.01));
   const paint = rnd.chance(0.82) ? rnd.pick(PALETTE.door) : PALETTE.wood;
-  // En las fachadas conocidas toda la carpintería es verde
+  // On the known facades all the joinery is green
   const trim = color(house.facade ? PALETTE.door[0] : paint);
   const y = roofPlane(poly, house.top, house.fall ?? 0);
   const front = sides.reduce((best, e) => (seawardness(e) * Math.sqrt(e.length) > seawardness(best) * Math.sqrt(best.length) ? e : best));
-  // El muro baja hasta encontrar el terreno, aunque la casa asome sobre el risco
+  // The wall goes down until it meets the terrain, even if the house juts out over the cliff
   const foot = Math.min(house.base, ...sides.flatMap((e) => [0.1, 0.5, 0.9].map((t) => field.sample(e.a.x + (e.b.x - e.a.x) * t + e.nx * 0.3, e.a.z + (e.b.z - e.a.z) * t + e.nz * 0.3)))) - 0.6;
 
-  // Con porche, la fachada se retranquea y el tejado se apoya en pilares
+  // With a porch, the facade is set back and the roof rests on pillars
   const inset = house.porch ? 1.5 : 0;
   const body = inset
     ? poly.map((p) => (p === front.a || p === front.b ? { x: p.x - front.nx * inset, z: p.z - front.nz * inset } : p))
@@ -286,7 +286,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
     for (const s of [-1, 1]) lattice(b, front.frame.clone().multiply(new THREE.Matrix4().makeTranslation(s * front.length * 0.29, 0, 0)), front.length * 0.36, house.base + 0.05, -0.14, wall);
   }
 
-  /* Cubierta */
+  /* Roof */
   const roofTint = color(ROOF[house.roof]).multiplyScalar(rnd.range(0.92, 1.06));
   const pitched = house.roof === 'tile' || house.roof === 'tin';
   if (pitched) {
@@ -296,14 +296,14 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
     b.triangles('trim', wallBand(eaves, (p) => plane(p) - 0.04, (p) => plane(p) + 0.1), roofTint.clone().multiplyScalar(0.8));
   } else {
     b.triangles('roofFlat', roofCap(poly, y, -0.02), roofTint);
-    // Pretil; el remate va pintado del color de la azotea en las rojas, como en las fotos
+    // Parapet; the coping is painted in the roof colour on the red ones, as in the photos
     const ph = rnd.range(0.22, 0.45);
     const cap = house.roof === 'red' ? roofTint : wall;
     for (const e of sides) {
       if (house.terrace) {
         const mid = { x: (e.a.x + e.b.x) / 2 + e.nx * 0.5, z: (e.a.z + e.b.z) / 2 + e.nz * 0.5 };
         const next = coveredUpTo(field, mid.x, mid.z, index);
-        // Contra una pared más alta no hace falta antepecho
+        // Against a taller wall no parapet is needed
         if (next < house.top + 0.5) lattice(b, e.frame, e.length, house.top - 0.02, -0.09, wall);
         continue;
       }
@@ -312,7 +312,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
     }
   }
 
-  /* Puertas y ventanas, solo donde la pared queda a la vista */
+  /* Doors and windows, only where the wall is exposed */
   const floors = Math.max(1, Math.round((house.top - house.base) / 3));
   const storey = Math.min(FLOOR, (house.top - (house.fall ?? 0) - house.base) / floors);
   let hasDoor = !!house.facade?.some((o) => o.kind === 'door' && o.y < 1);
@@ -331,7 +331,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
       b.add('tile', roof, color(PALETTE.roofTile));
     }
   }
-  // El contorno puede ir al revés que el plano: cada pared lisa se busca por sus dos puntas
+  // The outline may run the other way from the map: each blank wall is found by its two ends
   for (const { kind, at, y: up } of house.fittings ?? []) {
     const e = faces[frontIndex];
     const x = (at - 0.5) * e.length;
@@ -347,7 +347,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
       b.box('metal', e.frame, [0.05, 0.05, 0.4], [x, fy - 0.1, 0.08], color(PALETTE.metal));
       b.box('metal', e.frame, [0.03, 0.03, 0.45], [x, fy - 0.2, 0.55], color(PALETTE.metal));
     } else {
-      // Celosía de ventilación: bloques calados sobre un fondo oscuro
+      // Ventilation lattice: pierced blocks over a dark background
       const [w, h] = kind === 'grille' ? [0.75, 0.4] : [1.3, 0.45];
       const tint = kind === 'grille' ? wall : color(PALETTE.clay);
       b.box('glass', e.frame, [w, h, 0.02], [x, fy, 0.01], color('#23211f'));
@@ -368,7 +368,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
     const room = e.length / slots;
     const doorSlot = Math.floor(rnd.next() * slots);
     const cut = (hole: Hole, kind: 'door' | 'window' | 'shutter') => {
-      // Que no se salga de la pared, por los lados ni por la caída del tejado
+      // Keep it inside the wall, at the sides and under the roof slope
       const t = hole.x / e.length + 0.5;
       if (Math.abs(hole.x) + hole.w / 2 > e.length / 2 - 0.1 || hole.y + hole.h > y(e.a) + (y(e.b) - y(e.a)) * t - 0.2) return false;
       holes[i].push(hole);
@@ -405,7 +405,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
   faces.forEach((e, i) => {
     wallFace(b, e, foot, y(e.a), y(e.b), holes[i], wall, house.base);
     if (!house.plinth) return;
-    // Zócalo pintado, interrumpido en las puertas
+    // Painted plinth, interrupted at the doors
     const tint = color(house.plinth === 'green' ? PALETTE.plinthGreen : house.plinth === 'ochre' ? PALETTE.plinthOchre : PALETTE.concrete);
     const top = house.base + (house.plinth === 'ochre' ? 0.9 : 0.45);
     let left = -e.length / 2;
@@ -424,7 +424,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
     lattice(b, front.frame, w, by, 1.2, wall);
     for (const s of [-1, 1]) b.box('wall', front.frame, [0.12, 0.85, 1.2], [(s * (w - 0.12)) / 2, by, 0.6], wall);
     if (house.canopy) {
-      // Tejadillo de teja sobre el balcón, con sus pies de madera
+      // Small tiled roof over the balcony, with its wooden posts
       const roof = new THREE.BoxGeometry(w + 0.3, 0.1, 1.7).toNonIndexed();
       roof.rotateX(0.24);
       roof.translate(0, by + 2.4, 0.7);
@@ -434,7 +434,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
     }
   }
 
-  // Piedras de lava salpicadas en la cal
+  // Lava stones dotted in the whitewash
   if (house.stones)
     for (const [side, e] of faces.entries())
       for (let i = 0; i < e.length * (house.top - house.base) * 0.75; i++) {
@@ -453,7 +453,7 @@ function buildHouse(b: Builder, house: HouseSpec, index: number, field: Heightfi
   if (!pitched && !house.terrace) rooftop(b, rnd, poly, house.top, wall);
 }
 
-/** Cosas de azotea: depósito, antena, chimenea */
+/** Rooftop things: tank, antenna, chimney */
 function rooftop(b: Builder, rnd: Random, poly: Vec2[], top: number, wall: THREE.Color) {
   const c = poly.reduce((s, p) => ({ x: s.x + p.x / poly.length, z: s.z + p.z / poly.length }), { x: 0, z: 0 });
   const spot = () => {
@@ -474,7 +474,7 @@ function rooftop(b: Builder, rnd: Random, poly: Vec2[], top: number, wall: THREE
   }
 }
 
-/* ---------- Muros, escaleras y detalles ---------- */
+/* ---------- Walls, stairs and details ---------- */
 
 function buildWalls(b: Builder, field: Heightfield) {
   const finish = { cream: PALETTE.roadWall, white: PALETTE.wall.white, concrete: PALETTE.concrete, lava: PALETTE.basalt };
@@ -521,7 +521,7 @@ function buildWalls(b: Builder, field: Heightfield) {
       const p0 = { x: a.x + ((z.x - a.x) * s) / stair.steps, z: a.z + ((z.z - a.z) * s) / stair.steps };
       const p1 = { x: a.x + ((z.x - a.x) * (s + 1)) / stair.steps, z: a.z + ((z.z - a.z) * (s + 1)) / stair.steps };
       const top = stair.y0 + ((stair.y1 - stair.y0) * (s + 1)) / stair.steps;
-      // Cada peldaño baja hasta el terreno, también por los costados
+      // Each step goes down to the terrain, also at the sides
       const frame = segmentFrame(p0, p1);
       const ground = [-0.5, 0, 0.5].map((side) => {
         const p = new THREE.Vector3(0, 0, side * stair.width).applyMatrix4(frame);
@@ -578,7 +578,7 @@ function buildDetails(b: Builder, field: Heightfield) {
     for (const t of [-0.18, 0.15]) b.box('trim', frame, [0.25, 0.05, boat.length * 0.26], [t * boat.length, 0.42, 0], color(PALETTE.wood));
   }
 
-  // Los alcorques: un brocal cuadrado de cemento con tierra dentro
+  // The tree pits: a square cement rim with soil inside
   for (const palm of PALMS) {
     if (!palm.planter) continue;
     const w = toWorld(palm.at);
@@ -646,7 +646,7 @@ function buildDetails(b: Builder, field: Heightfield) {
   }
 }
 
-/** Casco de barca: proa y popa afiladas, bordas y fondo interior */
+/** Boat hull: sharp bow and stern, gunwales and inner bottom */
 function boatGeometry(length: number) {
   const n = 10;
   const half = length * 0.17;
@@ -677,7 +677,7 @@ function boatGeometry(length: number) {
   return { outer: build(keel, false), inner: build(keel.map((p) => p.clone().setY(p.y + 0.14)), true) };
 }
 
-/* ---------- Entorno ---------- */
+/* ---------- Surroundings ---------- */
 
 function buildContext(b: Builder, field: Heightfield) {
   CONTEXT.forEach((spec, index) => {
@@ -695,7 +695,7 @@ function buildContext(b: Builder, field: Heightfield) {
         for (let x = -e.length / 2 + 2; x < e.length / 2 - 1; x += 3.4) {
           if (rnd.chance(0.12)) continue;
           b.box('glass', e.frame, [rnd.range(1, 1.8), 1.3, 0.06], [x, y, 0.02], color('#39424a'));
-          // Balcón corrido a tramos en la fachada al mar
+          // Balcony running in sections along the sea facade
           if (seawardness(e) > 0.5 && rnd.chance(0.45)) b.box('wall', e.frame, [3, 0.95, 1], [x, y - 0.9, 0.5], wall);
         }
   });
@@ -741,7 +741,7 @@ export function buildHouses(field: Heightfield, textureSize: number) {
   return group;
 }
 
-/** Las hileras de teja corren hacia el mar */
+/** The rows of tiles run towards the sea */
 function roofUVs(geometry: THREE.BufferGeometry) {
   const pos = geometry.getAttribute('position');
   const uv = new Float32Array(pos.count * 2);

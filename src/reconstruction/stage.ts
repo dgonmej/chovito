@@ -1,6 +1,6 @@
 /*
- * Lo común a las escenas 3D (la reconstrucción y la maqueta): montar y desmontar, la interfaz, la cámara, la pantalla
- * completa, el tamaño y el bucle de dibujo. Cada escena solo construye lo suyo con `build`.
+ * What the 3D scenes have in common (the reconstruction and the model): mounting and unmounting, the interface, the camera, full
+ * screen, the size and the render loop. Each scene only builds its own part with `build`.
  */
 import * as THREE from 'three';
 import { CameraRig, type CameraSetup } from './camera.ts';
@@ -9,22 +9,22 @@ import { AdaptiveResolution, type QualityLevel } from './quality.ts';
 import { createUi, type Poster, type UiTexts } from './ui.ts';
 
 export interface ChoVitoOptions {
-  /** Calidad gráfica; por defecto se estima según el dispositivo */
+  /** Graphics quality; by default it is estimated from the device */
   quality?: QualityLevel | 'auto';
-  /** Vista con la que empieza (por defecto, la aérea de la foto) */
+  /** View it starts with (by default, the aerial one from the photo) */
   initialView?: ViewName;
-  /** Mostrar los controles propios (vistas, volver, mar, pantalla completa). Por defecto, sí */
+  /** Show the built-in controls (views, reset, sea, full screen). Yes by default */
   controls?: boolean;
-  /** Mar en movimiento al empezar. Por defecto, sí, salvo que el sistema pida reducir el movimiento */
+  /** Sea moving at the start. Yes by default, unless the system asks for reduced motion */
   animateWater?: boolean;
-  /** Imagen que se enseña si el navegador no puede dibujar la escena */
+  /** Image shown if the browser cannot draw the scene */
   poster?: Poster;
-  /** Avance de la carga, de 0 a 1 */
+  /** Loading progress, from 0 to 1 */
   onProgress?: (progress: number) => void;
 }
 
 export interface ChoVitoScene {
-  /** Se resuelve con true cuando la escena está lista, o false si el navegador no puede mostrarla */
+  /** Resolves to true when the scene is ready, or false if the browser cannot show it */
   readonly ready: Promise<boolean>;
   setView(view: ViewName, options?: { instant?: boolean }): void;
   resetView(): void;
@@ -33,12 +33,12 @@ export interface ChoVitoScene {
   dispose(): void;
 }
 
-/** Lo que necesita una escena mientras se construye */
+/** What a scene needs while it is being built */
 export interface StageContext {
   canvas: HTMLCanvasElement;
-  /** Avisa del avance (de 0 a 1) y deja pintar al navegador. Corta la construcción si la escena ya se ha desmontado */
+  /** Reports progress (from 0 to 1) and lets the browser paint. Stops the build if the scene has already been unmounted */
   progress(fraction: number, label: string): Promise<void>;
-  /** Lo que hay que liberar al desmontar; se llama en orden inverso */
+  /** What must be freed on unmount; called in reverse order */
   onDispose(fn: () => void): void;
 }
 
@@ -46,9 +46,9 @@ export interface StageBuild {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  /** Altura del suelo, para que la cámara no lo atraviese */
+  /** Ground height, so the camera does not pass through it */
   groundAt(x: number, z: number): number;
-  /** Mueve lo animado (el mar) a ese segundo */
+  /** Moves what is animated (the sea) to that second */
   setTime(seconds: number): void;
   maxPixelRatio: number;
   onContextRestored?(): void;
@@ -56,16 +56,16 @@ export interface StageBuild {
 
 export interface StageSetup extends CameraSetup {
   texts: UiTexts;
-  /** Lugares señalados sobre la escena */
+  /** Places marked on the scene */
   markers?: MarkerSpec[];
-  /** Fondo de papel en lugar de cielo, para escenas transparentes */
+  /** Paper background instead of sky, for transparent scenes */
   paper?: boolean;
-  /** Campo de visión en vertical, para que quepa la escena (por defecto, 52) */
+  /** Vertical field of view, so the scene fits (52 by default) */
   portraitFov?: number;
   build(context: StageContext, options: ChoVitoOptions): Promise<StageBuild>;
 }
 
-/** Cede el paso al navegador para que pinte el avance. Con la pestaña oculta no se espera al fotograma */
+/** Yields to the browser so it paints the progress. With the tab hidden it does not wait for the frame */
 const nextFrame = () =>
   new Promise<void>((resolve) => {
     const done = () => {
@@ -133,7 +133,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
         else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
         else throw new Error('sin pantalla completa nativa');
       } catch {
-        // iPhone y navegadores sin la API: se expande a toda la ventana
+        // iPhone and browsers without the API: it expands to the whole window
         host.setAttribute('data-expanded', '');
         ui.setFullscreen(true);
       }
@@ -154,7 +154,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
   (api as { ready: Promise<boolean> }).ready = start().catch((error: unknown) => {
     if (disposed) return false;
     console.warn('Cho Vito 3D:', error);
-    // Lo que ya estuviera montado no se queda dibujando detrás del aviso
+    // Whatever was already mounted does not keep drawing behind the notice
     release();
     ui.fail('No se ha podido montar la escena en este dispositivo. Recarga la página para intentarlo de nuevo.');
     return false;
@@ -171,7 +171,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
     const build = await setup.build({ canvas: ui.canvas, progress, onDispose: (fn) => cleanups.push(fn) }, options);
     const { renderer: r, scene, camera } = build;
 
-    /* Cámara y controles */
+    /* Camera and controls */
     const cameraRig = new CameraRig(camera, ui.canvas, build.groundAt, () => reducedMotionQuery.matches, setup);
     rig = cameraRig;
     cleanups.push(() => cameraRig.dispose());
@@ -194,8 +194,8 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
     ui.canvas.addEventListener('keydown', onKey);
     cleanups.push(() => ui.canvas.removeEventListener('keydown', onKey));
 
-    /* Interfaz */
-    // Si quien mira elige mover el mar, no se para solo aunque vaya lento
+    /* Interface */
+    // If the viewer chooses to move the sea, it does not stop on its own even if it is slow
     let waterChosen = false;
     ui.setWater(waterOn);
     ui.bind({
@@ -231,10 +231,10 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
       document.removeEventListener('keydown', onEscape);
     });
 
-    /* Tamaño, resolución y visibilidad */
+    /* Size, resolution and visibility */
     const adaptive = new AdaptiveResolution();
     let needsRender = true;
-    // Si el navegador recupera la GPU, lo que se dibujó una sola vez vuelve vacío: hay que repetirlo
+    // If the browser gets the GPU back, what was drawn only once comes back empty: it must be redone
     const onContextRestored = () => {
       build.onContextRestored?.();
       needsRender = true;
@@ -247,7 +247,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
       r.setPixelRatio(Math.min(devicePixelRatio, build.maxPixelRatio) * adaptive.scale);
       r.setSize(width, height, false);
       camera.aspect = width / height;
-      // En vertical se abre el campo de visión para que quepa el poblado
+      // In portrait the field of view widens so the village fits
       camera.fov = camera.aspect < 0.8 ? (setup.portraitFov ?? 52) : camera.aspect < 1.2 ? 44 : 38;
       camera.updateProjectionMatrix();
       cameraRig.resize();
@@ -264,7 +264,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
       visibility.disconnect();
     });
 
-    /* Señales: solo de lejos, cuando ayudan a situarse */
+    /* Markers: only from afar, when they help to get one's bearings */
     const spot = new THREE.Vector3();
     const projectMarker = ({ at }: MarkerSpec) => {
       spot.set(...at);
@@ -275,11 +275,11 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
     };
     let markersAt = '';
 
-    /* Bucle: solo se dibuja si algo cambia (cámara, mar o tamaño) y si la escena está a la vista */
+    /* Loop: it only draws if something changes (camera, sea or size) and if the scene is in view */
     let waterTime = 0;
     let last = performance.now();
-    // Lo que tarda un fotograma se sabe en el siguiente. Si van varios muy lentos, se descansa otro tanto entre uno y
-    // otro: así la página sigue respondiendo en equipos sin tarjeta gráfica
+    // How long a frame takes is known in the next one. If several are very slow, it rests as long again between one and
+    // the next: that way the page stays responsive on machines without a graphics card
     let drawn = false;
     let slowInRow = 0;
     let restUntil = 0;
@@ -311,7 +311,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
       needsRender = false;
       drawn = true;
       r.render(scene, camera);
-      // Solo se recolocan si la cámara o el tamaño han cambiado
+      // They are only repositioned if the camera or the size have changed
       const at = `${camera.matrixWorld.elements.map((v) => v.toFixed(3))} ${ui.canvas.clientWidth} ${ui.canvas.clientHeight} ${cameraRig.flying}`;
       if (at !== markersAt) {
         markersAt = at;
@@ -319,7 +319,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
       }
     });
 
-    // Compilar los shaders en paralelo (si el navegador puede) y dibujar el primer fotograma antes de quitar el velo
+    // Compile the shaders in parallel (if the browser can) and draw the first frame before removing the veil
     await r.compileAsync(scene, camera);
     if (disposed) return false;
     r.render(scene, camera);
@@ -332,7 +332,7 @@ export function mountStage(container: HTMLElement, options: ChoVitoOptions, setu
   }
 }
 
-/** Libera geometrías, materiales y texturas de toda la escena */
+/** Frees geometries, materials and textures from the whole scene */
 export function disposeScene(scene: THREE.Scene) {
   const textures = new Set<THREE.Texture>();
   scene.traverse((object) => {

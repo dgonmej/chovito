@@ -1,5 +1,5 @@
 ---
-/* La página: cabecera con el menú, el contenido y el pie. Sigue el modo claro u oscuro del sistema y no guarda nada en el navegador. */
+/* The page: header with the menu, the content and the footer. Follows the system light or dark mode and stores nothing in the browser. */
 import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/400-italic.css';
 import '@fontsource/newsreader/500.css';
@@ -56,7 +56,7 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     <Footer />
     <script>
       import 'dgonmej-ui';
-      // Cada bloque marcado aparece con un fundido al llegar a él
+      // Each marked block fades in when it is reached
       const blocks = document.querySelectorAll('[data-reveal]');
       const observer = new IntersectionObserver(
         (entries) => {

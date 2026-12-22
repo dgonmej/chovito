@@ -1,13 +1,13 @@
 /*
- * Colores de la escena, tomados de las fotos: cal blanca, carpintería verde, azoteas rojas y de teja, piedra volcánica casi negra,
- * tierra ocre de la ladera, verdes apagados del matorral y el azul oscuro del Atlántico.
- * Son colores de materiales 3D (no de la interfaz), en sRGB.
+ * Scene colours, taken from the photos: white lime, green joinery, red and tiled roofs, almost black volcanic stone,
+ * ochre earth on the slope, muted scrub greens and the dark blue of the Atlantic.
+ * They are 3D material colours (not interface ones), in sRGB.
  */
 export const PALETTE = {
   wall: { white: '#f2f0ea', cream: '#ece4d2', grey: '#dcdad4', pink: '#e9b9b0', ochre: '#dcb98a', blue: '#c3dde4' },
   plinthGreen: '#2f7a4c',
   plinthOchre: '#b5793f',
-  /** Carpintería: casi toda verde */
+  /** Joinery: almost all green */
   door: ['#1f6b3f', '#2a7a4a', '#1d5c38', '#256b45'],
   wood: '#7b5a3c',
   glass: '#1a1f24',
@@ -32,7 +32,7 @@ export const PALETTE = {
   scrubGround: '#6f6449',
   path: '#c4b9a5',
   asphalt: '#4a4a48',
-  /** El corte del bloque */
+  /** The cut of the block */
   cut: '#4a4036',
   seabed: '#1d2b2f',
 
@@ -43,7 +43,7 @@ export const PALETTE = {
   grass: ['#b99a5b', '#c7ab6c', '#a88a50', '#9c8f55'],
   agave: '#7d9a86',
   clay: '#a9603f',
-  /** El muro de la carretera de las palmeras */
+  /** The wall of the palm tree road */
   roadWall: '#e0c98d',
   trunk: '#6b5a45',
 

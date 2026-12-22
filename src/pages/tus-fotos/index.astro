@@ -1,7 +1,7 @@
 ---
 /*
- * Envía tus fotos. En la fase 1 el formulario solo está maquetado: comprueba los campos, pero no envía ni guarda nada.
- * En la fase 2 llegará al panel de dgonmej-api para revisarlo antes de publicar (y entonces hay que contarlo en /legal/).
+ * Send your photos. In phase 1 the form is only laid out: it checks the fields, but sends and stores nothing.
+ * In phase 2 it will reach the dgonmej-api panel to be reviewed before publishing (and then it must be stated in /legal/).
  */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
@@ -74,7 +74,7 @@ import { site } from '../../lib/site.ts';
     else input.setAttribute('aria-errormessage', `${id}-error`);
   };
 
-  // El error se quita al corregir el campo
+  // The error goes away when the field is corrected
   for (const id of fields) {
     const input = form.querySelector<HTMLInputElement>(`#${id}`)!;
     const recheck = () => input.getAttribute('aria-invalid') === 'true' && show(id, valid(input));
@@ -96,7 +96,7 @@ import { site } from '../../lib/site.ts';
       first.focus();
       return;
     }
-    // Fase 1: todavía no se envía nada
+    // Phase 1: nothing is sent yet
     status.textContent = `Gracias. El envío desde aquí todavía no está activo: mientras tanto, escríbenos a ${site.email} y te contestaremos.`;
   });
 </script>

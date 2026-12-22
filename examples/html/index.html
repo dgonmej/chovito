@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
-  Ejemplo de integración en una página cualquiera: npm run example:3d
-  En otra web, copia dist-reconstruction/chovito-3d.js (npm run build:3d) y cambia la ruta del import.
+  Integration example for any page: npm run example:3d
+  On another site, copy dist-reconstruction/chovito-3d.js (npm run build:3d) and change the import path.
 -->
 <html lang="es">
   <head>
@@ -22,7 +22,7 @@
         padding: 2rem 1.25rem;
       }
 
-      /* El módulo ocupa el tamaño de su contenedor: basta con darle una altura */
+      /* The module fills its container: giving it a height is enough */
       #cho-vito {
         height: min(70vh, 40rem);
         border: 1px solid #d3c9b6;
@@ -58,7 +58,7 @@
     </main>
 
     <script type="module">
-      // En otra web: import { mountChoVito } from './chovito-3d.js';
+      // On another site: import { mountChoVito } from './chovito-3d.js';
       import { mountChoVito } from '/src/reconstruction/index.ts';
 
       const container = document.getElementById('cho-vito');

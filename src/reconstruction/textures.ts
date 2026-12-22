@@ -1,7 +1,7 @@
 /*
- * Texturas generadas en el navegador: lava, callaos, tierra, desconchones, teja, chapa y hojas. Sin archivos que
- * descargar. Las de superficie guardan el color como variación alrededor de un gris medio (el tono lo pone la paleta) y
- * la altura en el canal alfa, para dar relieve a la luz (ver surface.ts).
+ * Textures generated in the browser: lava, boulders, earth, flaking, tile, sheet and leaves. No files to
+ * download. The surface ones store the colour as a variation around a mid grey (the tone comes from the palette) and
+ * the height in the alpha channel, to give the light relief (see surface.ts).
  */
 import * as THREE from 'three';
 import { clamp, createRandom, lerp, smoothstep } from './noise.ts';
@@ -12,7 +12,7 @@ function hash(x: number, y: number, seed: number) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Ruido de valor que se repite sin costura cada `period` casillas, entre 0 y 1 */
+/** Value noise that tiles seamlessly every `period` cells, between 0 and 1 */
 function periodicNoise(x: number, y: number, period: number, seed: number) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
@@ -24,7 +24,7 @@ function periodicNoise(x: number, y: number, period: number, seed: number) {
   return lerp(lerp(at(0, 0), at(1, 0), u), lerp(at(0, 1), at(1, 1), u), v);
 }
 
-/** Octavas de ruido sobre una textura de lado 1; entre 0 y 1 */
+/** Noise octaves over a texture of side 1; between 0 and 1 */
 function fractal(u: number, v: number, period: number, octaves: number, seed: number, ridged = false) {
   let sum = 0;
   let amp = 0.5;
@@ -37,7 +37,7 @@ function fractal(u: number, v: number, period: number, octaves: number, seed: nu
   return sum / norm;
 }
 
-/** Celdas al azar: distancia a la semilla más cercana y a la segunda, en casillas, e identificador de la celda */
+/** Random cells: distance to the nearest seed and to the second one, in cells, and the cell's id */
 function cells(u: number, v: number, n: number, seed: number) {
   const x = u * n;
   const y = v * n;
@@ -77,7 +77,7 @@ function dataTexture(data: Uint8Array<ArrayBuffer>, width: number, height: numbe
   return texture;
 }
 
-/** Lava: bloques rotos, aristas y poros, con algo de óxido */
+/** Lava: broken blocks, ridges and pores, with some rust */
 export const createLavaTexture = (size: number) =>
   surfaceTexture(size, (u, v) => {
     const warp = fractal(u, v, 6, 3, 11) * 0.12;
@@ -91,7 +91,7 @@ export const createLavaTexture = (size: number) =>
     return [light + rust, light + rust * 0.35, light - rust * 0.25, height];
   });
 
-/** Callaos: piedras rodadas de varios tamaños y tonos */
+/** Boulders: rounded stones of various sizes and tones */
 export const createPebbleTexture = (size: number) =>
   surfaceTexture(size, (u, v) => {
     const stone = (n: number, seed: number) => {
@@ -111,7 +111,7 @@ export const createPebbleTexture = (size: number) =>
     return [light + warm, light + warm * 0.4, light + (tone < 0.2 ? 0.03 : 0), height];
   });
 
-/** Tierra seca de la ladera: terrones, piedrecillas y paja */
+/** Dry earth on the slope: clods, pebbles and straw */
 export const createEarthTexture = (size: number) =>
   surfaceTexture(size, (u, v) => {
     const soil = fractal(u, v, 8, 6, 61);
@@ -122,7 +122,7 @@ export const createEarthTexture = (size: number) =>
     return [light + straw * 0.4, light + straw * 0.2, light - straw * 0.3, soil * 0.6 + grit * 0.4];
   });
 
-/** Desgaste de muros y hormigón: manchas (r), grano (g), desconchones (b) y poro (a) */
+/** Wear on walls and concrete: stains (r), grain (g), flaking (b) and pores (a) */
 export const createWearTexture = (size: number) =>
   surfaceTexture(size, (u, v) => [
     fractal(u, v, 4, 5, 91),
@@ -131,7 +131,7 @@ export const createWearTexture = (size: number) =>
     fractal(u, v, 24, 4, 121),
   ]);
 
-/** Teja árabe: canales y cobijas en hileras que se pisan */
+/** Arabic tile: channels and covers in overlapping rows */
 export const createTileTexture = (size: number) =>
   surfaceTexture(size, (u, v) => {
     const rows = 6;
@@ -146,7 +146,7 @@ export const createTileTexture = (size: number) =>
     return [light, light * (0.94 + id * 0.1), light * 0.95, height];
   });
 
-/** Chapa ondulada, con óxido en las juntas */
+/** Corrugated sheet, with rust at the joints */
 export const createTinTexture = (size: number) =>
   surfaceTexture(size, (u, v) => {
     const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 2 * 10);
@@ -156,7 +156,7 @@ export const createTinTexture = (size: number) =>
     return [light - rust * 0.02, light - rust * 0.1, light - rust * 0.12, wave];
   });
 
-/* ---------- Hojas (con transparencia) ---------- */
+/* ---------- Leaves (with transparency) ---------- */
 
 function leafTexture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
@@ -165,7 +165,7 @@ function leafTexture(width: number, height: number, paint: (ctx: CanvasRendering
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   paint(ctx);
   const data = new Uint8Array(ctx.getImageData(0, 0, width, height).data);
-  // Lo transparente toma un gris medio: si fuera negro, los bordes de las hojas saldrían oscuros de lejos
+  // The transparent part takes a mid grey: if it were black, the leaf edges would look dark from afar
   for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 8) data[i] = data[i + 1] = data[i + 2] = 165;
   const texture = dataTexture(data, width, height, false);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -174,7 +174,7 @@ function leafTexture(width: number, height: number, paint: (ctx: CanvasRendering
 
 const grey = (v: number) => `rgb(${v},${v},${v})`;
 
-/** Un puñado de hojas pequeñas */
+/** A handful of small leaves */
 export const createFoliageTexture = (size = 256) =>
   leafTexture(size, size, (ctx) => {
     const rnd = createRandom(171);
@@ -188,7 +188,7 @@ export const createFoliageTexture = (size = 256) =>
     }
   });
 
-/** Hoja de palmera: nervio y pinnas */
+/** Palm frond: rib and leaflets */
 export const createFrondTexture = (size = 256) =>
   leafTexture(size / 2, size, (ctx) => {
     const rnd = createRandom(181);
@@ -215,7 +215,7 @@ export const createFrondTexture = (size = 256) =>
     ctx.stroke();
   });
 
-/** Mata de hierba seca */
+/** Tuft of dry grass */
 export const createGrassTexture = (size = 128) =>
   leafTexture(size, size, (ctx) => {
     const rnd = createRandom(191);

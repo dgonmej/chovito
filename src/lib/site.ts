@@ -1,4 +1,4 @@
-/* Datos comunes de la web y el menú */
+/* Shared site data and the menu */
 export const site = {
   url: 'https://chovito.dgonmej.com/',
   name: 'Cho Vito',

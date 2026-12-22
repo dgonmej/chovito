@@ -1,11 +1,11 @@
 ---
 /*
- * El mismo encuadre antes y ahora: se arrastra la barra (o se usan las flechas del teclado) para ver uno u otro.
- * Cada lado es una imagen con su nombre base en /img/ ({img}-{ancho}.avif|webp); mientras falta, dice cuál irá.
+ * The same framing before and now: drag the bar (or use the arrow keys) to see one or the other.
+ * Each side is an image with its base name in /img/ ({img}-{width}.avif|webp); while it is missing, it says which one will go there.
  */
 interface Side {
   label: string;
-  /** Nombre base en public/img: «antes» -> /img/before-672.avif, /img/before-1344.webp… */
+  /** Base name in public/img: «before» -> /img/before-672.avif, /img/before-1344.webp… */
   img?: string;
   alt?: string;
 }
@@ -13,7 +13,7 @@ interface Props {
   before: Side;
   after: Side;
   caption: string;
-  /** Proporción de las imágenes, para no recortarlas: 3 / 2 por defecto */
+  /** Aspect ratio of the images, so they are not cropped: 3 / 2 by default */
   ratio?: string;
 }
 
@@ -113,7 +113,7 @@ const sizes = '(min-width: 64rem) 56rem, 100vw';
     color: var(--ui-color-text-muted);
   }
 
-  /* Rótulos en las esquinas, para que no se pisen al mover la barra */
+  /* Labels in the corners, so they do not overlap when moving the bar */
   .tag {
     position: absolute;
     top: var(--ui-space-3);

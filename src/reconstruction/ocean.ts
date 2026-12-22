@@ -1,9 +1,9 @@
 /*
- * El Atlántico: una superficie con oleaje (suma de ondas), rizos finos calculados en cada píxel, color que pasa del
- * azul del fondo al turquesa junto a la orilla, agua transparente donde cubre poco, reflejo del cielo (Fresnel), brillo del
- * sol y espuma blanca donde el agua choca contra las rocas y en las olas que rompen al llegar a la costa.
- * El mar se corta con el bloque: en los cantos se ve el agua en sección, del oleaje al fondo.
- * La espuma sabe dónde está la orilla por un mapa de alturas del terreno (y de las rocas sueltas).
+ * The Atlantic: a surface with waves (sum of waves), fine ripples computed per pixel, colour going from the
+ * deep blue to turquoise near the shore, transparent water where it is shallow, sky reflection (Fresnel), sun
+ * glint and white foam where the water hits the rocks and in the waves breaking as they reach the coast.
+ * The sea is cut with the block: at the edges the water is seen in section, from the waves to the bottom.
+ * The foam knows where the shore is from a height map of the terrain (and of the loose rocks).
  */
 import * as THREE from 'three';
 import { BUOY, WORLD } from './layout.ts';
@@ -18,11 +18,11 @@ const vertexShader = /* glsl */ `
   varying vec3 vWorld;
   varying vec3 vWaveNormal;
   varying float vGround;
-  // 0 en la superficie; en los cantos, 1 arriba y 2 en el fondo
+  // 0 on the surface; at the edges, 1 at the top and 2 at the bottom
   attribute float aSide;
   varying float vSide;
 
-  // Ondas: dirección (xy), longitud de onda (z) y amplitud (w)
+  // Waves: direction (xy), wavelength (z) and amplitude (w)
   const vec4 W[4] = vec4[4](
     vec4(-0.8, -0.6, 46.0, 0.26),
     vec4(-0.5, -0.9, 23.0, 0.13),
@@ -38,7 +38,7 @@ const vertexShader = /* glsl */ `
   void main() {
     vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
     float ground = groundAt(p.xz);
-    // Junto a la orilla las olas se acortan, para no atravesar las rocas
+    // Near the shore the waves get shorter, so they do not pass through the rocks
     float damp = smoothstep(0.0, 7.0, -ground);
     float h = 0.0;
     vec2 grad = vec2(0.0);
@@ -56,7 +56,7 @@ const vertexShader = /* glsl */ `
     vWorld = p;
     vGround = ground;
     vWaveNormal = normalize(vec3(-grad.x, 1.0, -grad.y));
-    // El corte llega hasta el fondo, no hasta las rocas sueltas: dejarían una rendija
+    // The cut reaches the bottom, not the loose rocks: they would leave a gap
     if (aSide > 1.5) p.y = min(position.y, h);
     vWorld.y = p.y;
     vSide = aSide;
@@ -82,19 +82,19 @@ const fragmentShader = /* glsl */ `
   varying float vGround;
   varying float vSide;
 
-  // El ruido va calculado en una textura: cuatro octavas (r), su pendiente (gb) y una octava suelta (a)
+  // The noise is precomputed in a texture: four octaves (r), their slope (gb) and a single octave (a)
   uniform sampler2D uNoise;
   vec4 grainAt(vec2 p) { return texture2D(uNoise, p / NOISE_CELLS); }
   float noise(vec2 p) { return grainAt(p).a; }
   float fbm(vec2 p) { return grainAt(p).r; }
-  // Rizos: pendiente de dos capas de ruido que se mueven en direcciones distintas
+  // Ripples: slope of two noise layers moving in different directions
   vec2 ripples(vec2 p) {
     vec2 a = p * 0.35 + vec2(uTime * 0.06, uTime * 0.1);
     vec2 b = p * 0.9 - vec2(uTime * 0.12, -uTime * 0.05);
     return grainAt(a).gb + 0.5 * grainAt(b).gb;
   }
 
-  // Encaje de espuma: hilos que se abren y se cierran
+  // Foam lace: threads that open and close
   float lace(vec2 p) {
     vec2 warp = vec2(fbm(p * 0.8 + uTime * 0.05), fbm(p * 0.8 + 4.3 - uTime * 0.04)) * 1.6;
     float a = 1.0 - abs(noise(p * 1.3 + warp) * 2.0 - 1.0);
@@ -103,7 +103,7 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    // El agua en sección, en los cantos del bloque
+    // The water in section, at the edges of the block
     if (vSide > 0.5) {
       float down = smoothstep(0.4, -7.0, vWorld.y);
       vec3 cut = mix(mix(uShallow, uMid, 0.8), uDeep * 0.8, down);
@@ -114,7 +114,7 @@ const fragmentShader = /* glsl */ `
     }
     vec3 viewDir = normalize(cameraPosition - vWorld);
     float dist = length(cameraPosition - vWorld);
-    // Los rizos se suavizan con la distancia, para no centellear
+    // The ripples soften with distance, so they do not flicker
     float detail = uDetail * (1.0 - 0.45 * smoothstep(60.0, 300.0, dist));
     vec2 r = ripples(vWorld.xz) * 0.24 * detail;
     vec3 n = normalize(vWaveNormal + vec3(-r.x, 0.0, -r.y));
@@ -124,21 +124,21 @@ const fragmentShader = /* glsl */ `
     vec3 refl = reflect(-viewDir, n);
     vec3 sky = mix(uSkyHorizon, uSkyZenith, pow(clamp(refl.y, 0.0, 1.0), 0.45));
 
-    // Color del agua: turquesa donde cubre poco, con manchas más claras y más oscuras mar adentro
+    // Water colour: turquoise where it is shallow, with lighter and darker patches out at sea
     float patches = fbm(vWorld.xz * 0.035 + uTime * 0.01);
     vec3 body = mix(uMid, uDeep, smoothstep(0.35, 0.62, patches));
     float shelf = depth + (patches - 0.5) * 3.5;
     body = mix(uShallow, body, smoothstep(0.6, 6.5, shelf));
-    // Las caras de las olas: claras las que miran al sol, oscuras las otras
+    // The faces of the waves: light the ones facing the sun, dark the others
     float face = dot(n.xz, uSunDir.xz);
     vec3 color = body * (1.0 + clamp(face * 2.6, -0.5, 0.9));
     color = mix(color, sky, fresnel * 0.6);
 
-    // Brillo del sol, en chispas
+    // Sun glint, in sparkles
     float glint = max(dot(refl, uSunDir), 0.0);
     color += uSunColor * (pow(glint, 600.0) * 4.0 + pow(glint, 60.0) * 0.14);
 
-    // Espuma: pegada a la roca, en las olas que rompen y en el encaje que dejan al retirarse
+    // Foam: clinging to the rock, in the breaking waves and in the lace they leave as they retreat
     float wide = fbm(vWorld.xz * 0.16 + vec2(uTime * 0.05, 0.0));
     float threads = lace(vWorld.xz * 0.75);
     float reach = 0.1 + 1.3 * wide;
@@ -147,12 +147,12 @@ const fragmentShader = /* glsl */ `
     float breaker = smoothstep(0.5, 1.0, phase) * (1.0 - smoothstep(0.8, 2.6, depth)) * smoothstep(0.1, 0.5, depth);
     float wash = (1.0 - smoothstep(0.4, 3.4 * wide + 0.6, depth)) * 0.75;
     float foam = max(edge * smoothstep(0.5, 0.74, threads + edge * 0.14), max(breaker * smoothstep(0.5, 0.72, threads + breaker * 0.2), wash * smoothstep(0.7, 0.86, threads)));
-    // Algún borreguillo suelto mar adentro
+    // The odd whitecap out at sea
     foam = max(foam, smoothstep(0.83, 0.9, threads) * smoothstep(0.6, 0.72, fbm(vWorld.xz * 0.11 - uTime * 0.04)) * 0.45);
     float lit = 0.8 + 0.25 * max(dot(n, uSunDir), 0.0);
     color = mix(color, uFoam * lit, foam * 0.94);
 
-    // Donde cubre poco se ve el fondo
+    // Where it is shallow the bottom shows
     float alpha = max(mix(0.25, 1.0, smoothstep(0.0, 2.4, depth)), max(foam, fresnel));
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
@@ -160,15 +160,15 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Lado de la textura de ruido, en celdas (se repite sin junta) y en píxeles */
+/** Side of the noise texture, in cells (it tiles seamlessly) and in pixels */
 const NOISE_CELLS = 24;
 const NOISE_SIZE = 512;
 
-/** Cuatro octavas de ruido, su pendiente y una octava suelta, para no calcularlas en cada píxel y fotograma */
+/** Four octaves of noise, their slope and a single octave, so they are not computed per pixel and frame */
 function buildNoiseTexture() {
   const n = NOISE_SIZE;
   const wrap = (v: number, period: number) => ((v % period) + period) % period;
-  // Ruido que se repite cada `period` celdas: se funden los bordes con los del otro lado
+  // Noise that repeats every `period` cells: the edges blend with those on the other side
   const tiled = (x: number, y: number, period: number, seed: number) => {
     const xi = Math.floor(x);
     const yi = Math.floor(y);
@@ -194,7 +194,7 @@ function buildNoiseTexture() {
       sum[j * n + i] = total;
       data[(j * n + i) * 4 + 3] = half(first);
     }
-  // La pendiente, a tres píxeles: más fina centellearía
+  // The slope, three pixels apart: finer would flicker
   const reach = 3;
   const run = (reach / n) * NOISE_CELLS;
   for (let j = 0; j < n; j++)
@@ -212,7 +212,7 @@ function buildNoiseTexture() {
   return texture;
 }
 
-/** Las mismas ondas que en el sombreador, para lo que flota */
+/** The same waves as in the shader, for what floats */
 const WAVES = [[-0.8, -0.6, 46, 0.26], [-0.5, -0.9, 23, 0.13], [-1, -0.2, 13, 0.07], [-0.2, -1, 8, 0.035]];
 function swell(x: number, z: number, time: number) {
   let height = 0;
@@ -229,7 +229,7 @@ function swell(x: number, z: number, time: number) {
   return { height, slopeX, slopeZ };
 }
 
-/** La boya blanca, que cabecea con el oleaje */
+/** The white buoy, which pitches with the waves */
 export function buildBuoy() {
   const group = new THREE.Group();
   group.name = 'boya';
@@ -261,7 +261,7 @@ export function buildShoreTexture(field: Heightfield) {
   return texture;
 }
 
-/** La superficie del bloque, sin los trozos que quedan bajo tierra, y los cantos con el agua en sección */
+/** The block's surface, without the pieces that stay underground, and the edges with the water in section */
 function seaGeometry(field: Heightfield, segments: number) {
   const width = WORLD.maxX - WORLD.minX;
   const depth = WORLD.maxZ - WORLD.minZ;
@@ -275,7 +275,7 @@ function seaGeometry(field: Heightfield, segments: number) {
     for (let i = 0; i < cols; i++) {
       const x = WORLD.minX + (width * i) / (cols - 1);
       const z = WORLD.minZ + (depth * j) / (rows - 1);
-      // El borde vuela un poco sobre el corte, para que no quede una junta por la que se vea el fondo de la página
+      // The edge overhangs the cut a little, so there is no seam through which the page background shows
       const lip = (k: number, last: number) => (k === 0 ? -0.05 : k === last ? 0.05 : 0);
       positions.push(x + lip(i, cols - 1), 0, z + lip(j, rows - 1));
       sides.push(0);
@@ -290,7 +290,7 @@ function seaGeometry(field: Heightfield, segments: number) {
     }
   for (const side of blockEdge(field)) {
     const first = positions.length / 3;
-    // Un pelo por fuera de la roca cortada, también en las esquinas, para que las dos caras se toquen
+    // A hair outside the cut rock, also at the corners, so the two faces touch
     const out = (v: number, min: number, max: number) => (v <= min + 0.001 ? min - 0.02 : v >= max - 0.001 ? max + 0.02 : v);
     for (const p of side)
       for (const level of [1, 2]) {
@@ -332,7 +332,7 @@ export function buildOcean(field: Heightfield, segments: number, detail: number)
       uDetail: { value: detail },
     },
   ]);
-  // Las texturas no se clonan al fusionar uniformes
+  // Textures are not cloned when merging uniforms
   uniforms.uShore.value = shore;
   uniforms.uNoise.value = noise;
 

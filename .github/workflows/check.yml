@@ -1,5 +1,5 @@
-# Comprueba que el proyecto compila (y pasa tipos y tests donde los hay) en cada pull request y en cada
-# push a main. Se trabaja con una rama por tarea y un PR a main, que se fusiona con esta comprobación en verde.
+# Checks that the project builds (and passes types and tests where there are any) on every pull request and on every
+# push to main. Work happens on one branch per task and a PR to main, merged with this check green.
 name: Check
 
 on:
@@ -28,10 +28,10 @@ jobs:
       - name: Tipos
         run: npm run check
       - run: npm run build
-      # El navegador y los paquetes de Ubuntu que necesita se guardan en caché, para no depender de los
-      # servidores de Ubuntu en cada ejecución (DG-91). Los paquetes que faltan dependen de los que trae la
-      # máquina, que cambian con cada imagen de GitHub y también entre sus proveedores (Azure y Amazon): por eso
-      # la clave lleva un resumen de lo instalado. Si no hay una caché exacta, se parte de la última guardada.
+      # The browser and the Ubuntu packages it needs are cached, so as not to depend on the
+      # Ubuntu servers on every run (DG-91). The missing packages depend on what the machine
+      # ships with, which changes with every GitHub image and also between its providers (Azure and Amazon): that is why
+      # the key carries a digest of what is installed. If there is no exact cache, it starts from the last one saved.
       - name: Versiones de Playwright y de los paquetes instalados
         id: versions
         run: |
@@ -51,14 +51,14 @@ jobs:
       - name: Navegador para los tests (WebKit, el de Safari)
         timeout-minutes: 14
         run: |
-          # Las descargas a veces se quedan colgadas (DG-62): cada intento tiene un tiempo límite y se reintenta solo.
-          # apt-get corre como root y «timeout» no puede pararlo: si se queda vivo, bloquea el siguiente intento
+          # Downloads sometimes hang (DG-62): each attempt has a time limit and retries on its own.
+          # apt-get runs as root and «timeout» cannot stop it: if it stays alive, it blocks the next attempt
           free_apt() { sudo pkill -x apt-get || true; for _ in {1..20}; do sudo pgrep -x 'apt-get|dpkg' >/dev/null || break; sleep 1; done; sudo dpkg --configure -a || true; }
           retry() { for i in 1 2 3; do timeout --kill-after=10 "$1" "${@:2}" && return 0; echo "::warning::Intento $i de «${*:2}» fallido o colgado; se reintenta"; free_apt; sleep 5; done; return 1; }
           packages=~/.cache/webkit-packages
           archives=/var/cache/apt/archives
           mkdir -p "$packages"
-          # Sin repositorios, apt-get solo puede usar los archivos de la caché
+          # With no repositories, apt-get can only use the files in the cache
           from_cache() {
             compgen -G "$packages/*.deb" >/dev/null || return 1
             local lists; lists=$(mktemp -d); mkdir "$lists/partial"
@@ -74,7 +74,7 @@ jobs:
             echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-packages >/dev/null
             sudo find "$packages" -name '*.deb' -exec cp -t "$archives" {} +
             retry 180 npx playwright install-deps webkit
-            # Se guarda lo que haga falta ahora, sin las versiones antiguas
+            # Save what is needed now, without the old versions
             sudo apt-get autoclean >/dev/null
             rm -f "$packages"/*.deb
             cp "$archives"/*.deb "$packages"/

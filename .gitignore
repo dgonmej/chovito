@@ -8,6 +8,6 @@ test-results/
 playwright-report/
 dist-reconstruction/
 
-# Galería: se descarga del álbum de dgonmej-api al compilar (CV-04)
+# Gallery: downloaded from the dgonmej-api album at build time (CV-04)
 public/photos/
 src/data/photos.json

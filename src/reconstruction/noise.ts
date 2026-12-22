@@ -1,8 +1,8 @@
 /*
- * Ruido y azar con semilla: el mismo poblado en cada visita, sin texturas descargadas.
+ * Seeded noise and randomness: the same village on every visit, with no downloaded textures.
  */
 
-/** Generador pseudoaleatorio con semilla (mulberry32) */
+/** Seeded pseudorandom generator (mulberry32) */
 export function createRandom(seed: number) {
   let s = seed >>> 0;
   const next = () => {
@@ -30,7 +30,7 @@ function hash(x: number, y: number) {
 
 const fade = (t: number) => t * t * (3 - 2 * t);
 
-/** Ruido de valor 2D, entre 0 y 1 */
+/** 2D value noise, between 0 and 1 */
 export function noise2(x: number, y: number) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
@@ -43,7 +43,7 @@ export function noise2(x: number, y: number) {
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 }
 
-/** Suma de octavas, centrada en 0 (aprox. entre -1 y 1) */
+/** Sum of octaves, centred on 0 (roughly between -1 and 1) */
 export function fbm(x: number, y: number, octaves = 4) {
   let sum = 0;
   let amp = 0.5;

@@ -1,15 +1,15 @@
 ---
 /*
- * Galería (CV-04): las fotos del álbum «chovito» de la biblioteca de dgonmej-api, que scripts/photos.mjs descarga
- * al compilar. Cada una con su pie y su crédito; recortada en 3:2 alrededor de su punto de enfoque y, al pulsarla,
- * entera. Solo fotos con permiso: se eligen en el panel. Si la foto tiene licencia o fuente (las de Flickr, con
- * Creative Commons), el pie las enlaza, como pide la licencia.
+ * Gallery (CV-04): the photos from the «chovito» album in the dgonmej-api library, which scripts/photos.mjs downloads
+ * at build time. Each one with its caption and credit; cropped to 3:2 around its focal point and, when clicked,
+ * whole. Only photos with permission: they are chosen in the panel. If the photo has a licence or a source (the Flickr ones, with
+ * Creative Commons), the caption links them, as the licence requires.
  */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import data from '../../data/photos.json';
 
-/** Lo que guarda scripts/photos.mjs de cada foto (FotoPublica de dgonmej-api, con las rutas ya locales) */
+/** What scripts/photos.mjs stores for each photo (dgonmej-api's PublicPhoto, with the paths already local) */
 type Photo = {
   id: string;
   titulo: string;
@@ -24,12 +24,12 @@ type Photo = {
 };
 const photos = data as Photo[];
 const sizes = '(min-width: 72rem) 22rem, (min-width: 40rem) 45vw, 100vw';
-/** «CC BY-NC-SA 2.0» → la página de esa licencia en creativecommons.org, en español */
+/** «CC BY-NC-SA 2.0» → that licence's page on creativecommons.org, in Spanish */
 const licenseUrl = (detail: string) => {
   const cc = /^CC (BY(?:-NC)?(?:-SA|-ND)?) (\d\.\d)$/.exec(detail.trim());
   return cc ? `https://creativecommons.org/licenses/${cc[1].toLowerCase()}/${cc[2]}/deed.es` : '';
 };
-/** Nombre del sitio de la fuente para el enlace: «Ver en Flickr» o, si no se conoce, «Ver la fuente» */
+/** Name of the source's site for the link: «Ver en Flickr» or, if unknown, «Ver la fuente» */
 const sourceLabel = (url: string) => {
   const host = new URL(url).hostname.toLowerCase();
   return host === 'flickr.com' || host.endsWith('.flickr.com') ? 'Ver en Flickr' : 'Ver la fuente';

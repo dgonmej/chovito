@@ -1,7 +1,7 @@
 /*
- * Superficies con textura y relieve sobre los materiales de Three.js. Las texturas se proyectan en coordenadas del mundo
- * (según hacia dónde mira cada cara), así no hace falta UV y no se estiran en los riscos. El tono lo pone el color del
- * vértice; la textura lo varía y su altura inclina la normal para que la luz dibuje las piedras.
+ * Textured and bumped surfaces on top of the Three.js materials. Textures are projected in world coordinates
+ * (according to which way each face points), so no UVs are needed and they do not stretch on the cliffs. The tone comes from the
+ * vertex colour; the texture varies it and its height tilts the normal so the light picks out the stones.
  */
 import * as THREE from 'three';
 
@@ -12,7 +12,7 @@ const PARS = /* glsl */ `
     w /= w.x + w.y + w.z;
     return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z;
   }
-  // Inclina la normal según cómo cambia la altura (en metros) de un píxel a otro
+  // Tilts the normal according to how the height (in metres) changes from one pixel to the next
   vec3 relief(vec3 n, float h) {
     vec3 dx = dFdx(-vViewPosition);
     vec3 dy = dFdy(-vViewPosition);
@@ -26,11 +26,11 @@ const PARS = /* glsl */ `
 interface Patch {
   key: string;
   uniforms: Record<string, THREE.Texture>;
-  /** Declaraciones de vértice y de fragmento */
+  /** Vertex and fragment declarations */
   vertexPars?: string;
   vertexMain?: string;
   fragmentPars?: string;
-  /** Debe dejar en `bump` la altura en metros y modificar `diffuseColor` */
+  /** Must leave the height in metres in `bump` and modify `diffuseColor` */
   color: string;
   roughness?: string;
 }
@@ -58,13 +58,13 @@ export function patchSurface(material: THREE.MeshStandardMaterial, patch: Patch)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${patch.roughness ?? ''}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = relief(normal, bump);');
   };
-  // Estas texturas no están en las propiedades del material: se liberan con él
+  // These textures are not in the material properties: they are freed along with it
   material.addEventListener('dispose', () => Object.values(patch.uniforms).forEach((texture) => texture.dispose()));
   material.customProgramCacheKey = () => `superficie-${patch.key}`;
   return material;
 }
 
-/** El suelo: mezcla de tierra, lava, callaos y hormigón según `aMix` (lava, callaos, liso, mojado) */
+/** The ground: a mix of earth, lava, boulders and concrete according to `aMix` (lava, boulders, smooth, wet) */
 export const groundMaterial = (lava: THREE.Texture, pebbles: THREE.Texture, earth: THREE.Texture) =>
   patchSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, envMapIntensity: 0.7 }), {
     key: 'suelo',
@@ -76,10 +76,10 @@ export const groundMaterial = (lava: THREE.Texture, pebbles: THREE.Texture, eart
       vec4 soil = texture2D(uEarth, vSpot.xz / 4.3) * 0.65 + texture2D(uEarth, vSpot.zx / 13.7 + 0.37) * 0.35;
       vec4 rock = projected(uLava, vSpot / 5.1, facing) * 0.6 + projected(uLava, vSpot.yzx / 13.3 + 0.21, facing.yzx) * 0.4;
       vec4 stones = texture2D(uPebbles, vSpot.xz / 2.7);
-      // La altura de cada textura decide quién asoma en la frontera: la piedra sale entre la tierra
+      // The height of each texture decides which one shows at the border: the stone pokes out of the earth
       float lavaMix = smoothstep(0.35, 0.65, vMix.x + (rock.a - 0.5) * 0.5 * step(0.02, vMix.x));
       float stoneMix = smoothstep(0.35, 0.65, vMix.y + (stones.a - 0.5) * 0.4 * step(0.02, vMix.y));
-      // Los callaos ruedan: en una pared no se sostienen, y ahí asoma la lava
+      // Boulders roll: they do not stay on a wall, and the lava shows there
       float flatness = smoothstep(0.45, 0.92, facing.y);
       lavaMix = max(lavaMix, stoneMix * (1.0 - flatness));
       stoneMix *= flatness;
@@ -91,7 +91,7 @@ export const groundMaterial = (lava: THREE.Texture, pebbles: THREE.Texture, eart
     roughness: 'roughnessFactor = mix(roughnessFactor, 0.42, vMix.w * (1.0 - vMix.z));',
   });
 
-/** Lava suelta: bloques, roques y el canto del bloque */
+/** Loose lava: blocks, stacks and the edge of the block */
 export const lavaMaterial = (lava: THREE.Texture, size: number, height: number) =>
   patchSurface(new THREE.MeshStandardMaterial({ roughness: 0.95, envMapIntensity: 0.6 }), {
     key: `lava-${size}-${height}`,
@@ -99,7 +99,7 @@ export const lavaMaterial = (lava: THREE.Texture, size: number, height: number) 
     color: /* glsl */ `
       vec4 rock = projected(uLava, vSpot / ${size.toFixed(2)}, facing);
       diffuseColor.rgb *= rock.rgb * 2.2;
-      // Mojada y más oscura junto al agua
+      // Wet and darker next to the water
       float damp = 1.0 - smoothstep(0.1, 1.1, vSpot.y + rock.a * 0.4);
       diffuseColor.rgb *= mix(1.0, 0.5, damp);
       bump = rock.a * ${height.toFixed(3)};
@@ -110,8 +110,8 @@ export const lavaMaterial = (lava: THREE.Texture, size: number, height: number) 
 export type Finish = 'lime' | 'plain' | 'roof' | 'paint';
 
 /**
- * Obra y pintura envejecidas. `aFoot` es la altura sobre el suelo de cada casa: abajo se acumulan la suciedad y los
- * desconchones, y desde arriba bajan los churretes.
+ * Aged masonry and paint. `aFoot` is the height above each house's ground: dirt and flaking pile up at the
+ * bottom, and streaks run down from the top.
  */
 export function wornMaterial(wear: THREE.Texture, finish: Finish) {
   const color: Record<Finish, string> = {
@@ -120,7 +120,7 @@ export function wornMaterial(wear: THREE.Texture, finish: Finish) {
       float drip = smoothstep(0.5, 0.75, texture2D(uWear, vec2(wallUv.x / 1.9, wallUv.y / 26.0)).r) * upright;
       float low = 1.0 - smoothstep(0.0, 1.5, vFoot);
       vec4 coat = texture2D(uWear, wallUv / 3.4);
-      // La cal se cae sobre todo abajo, y deja ver el enfoscado
+      // The lime falls off mostly at the bottom, and shows the render underneath
       float chip = smoothstep(0.755, 0.775, coat.b + low * 0.1) * upright;
       diffuseColor.rgb *= 1.0 - stain * 0.1 - drip * 0.13 - grain * 0.07;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.69, 0.56), low * (0.3 + stain * 0.4));
@@ -136,7 +136,7 @@ export function wornMaterial(wear: THREE.Texture, finish: Finish) {
       vec4 coat = texture2D(uWear, wallUv / 5.5);
       float worn = smoothstep(0.5, 0.68, coat.r);
       diffuseColor.rgb *= 0.82 + (grain - 0.5) * 0.3 + coat.b * 0.22;
-      // La pintura se gasta y asoma el cemento; en los bajos se queda el agua
+      // The paint wears off and the cement shows; water stays on the low parts
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.4, 0.37, 0.32) * (0.75 + grain * 0.5), worn * 0.45);
       diffuseColor.rgb *= 1.0 - smoothstep(0.58, 0.7, coat.b) * 0.25;
       bump = coat.a * 0.03;`,
@@ -161,7 +161,7 @@ export function wornMaterial(wear: THREE.Texture, finish: Finish) {
   });
 }
 
-/** Teja y chapa: aquí sí hay UV, que siguen la caída del tejado */
+/** Tile and sheet: here there are UVs, which follow the roof slope */
 export const roofingMaterial = (map: THREE.Texture, key: string, height: number) =>
   patchSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), {
     key,

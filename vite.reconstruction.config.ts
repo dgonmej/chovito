@@ -1,6 +1,6 @@
 /*
- * Compila la reconstrucción 3D como un módulo suelto para cualquier web: npm run build:3d
- * Sale dist-reconstruction/chovito-3d.js (ES module con Three.js dentro, sin más dependencias).
+ * Builds the 3D reconstruction as a standalone module for any site: npm run build:3d
+ * Outputs dist-reconstruction/chovito-3d.js (ES module with Three.js bundled, no other dependencies).
  */
 import { defineConfig } from 'vite';
 
