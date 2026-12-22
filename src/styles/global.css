@@ -1,12 +1,12 @@
 /*
- * Estilos de chovito.dgonmej.com. Los componentes vienen de dgonmej-ui; aquí se le da un tema propio, sobrio,
- * de álbum familiar: papel, tinta, sepia y gris de mar, letra serif para la narración y esquinas rectas.
- * Nada de colores vivos ni brillos: es la memoria de algo que dolió a mucha gente.
- * Todos los pares de color cumplen WCAG AA (texto 4.5:1, controles 3:1) en claro y en oscuro.
+ * Styles for chovito.dgonmej.com. The components come from dgonmej-ui; here they get their own theme, sober,
+ * like a family album: paper, ink, sepia and sea grey, serif type for the narrative and square corners.
+ * No bright colours or shine: it is the memory of something that hurt a lot of people.
+ * All colour pairs meet WCAG AA (text 4.5:1, controls 3:1) in light and dark.
  */
 
 :root {
-  /* Paleta */
+  /* Palette */
   --paper: #f3eee4;
   --paper-deep: #e9e2d4;
   --ink: #2b2925;
@@ -15,18 +15,18 @@
   --sea: #4c5d66;
   --stone: #b9ae9a;
   --rule: #d3c9b6;
-  /* Borde de los campos: 3:1 sobre el papel */
+  /* Field border: 3:1 on the paper */
   --field: #8a8170;
 
   --font-serif: 'Newsreader', 'Iowan Old Style', 'Palatino', Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   --measure: 38rem;
   --site-max: 72rem;
-  /* Movimiento lento y sin rebotes */
+  /* Slow movement with no bounces */
   --slow: 700ms;
   --ease-calm: cubic-bezier(0.25, 0.1, 0.25, 1);
 
-  /* dgonmej-ui con este tema */
+  /* dgonmej-ui with this theme */
   --ui-font-family: var(--font-sans);
   --ui-font-family-display: var(--font-serif);
   --ui-color-background: var(--paper);
@@ -57,7 +57,7 @@
   color-scheme: light dark;
 }
 
-/* Modo oscuro: noche de mar, con el papel atenuado */
+/* Dark mode: night at sea, with dimmed paper */
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #17191a;
@@ -145,7 +145,7 @@ a {
   color: var(--ink);
 }
 
-/* Texto solo para lectores de pantalla */
+/* Text for screen readers only */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -155,7 +155,7 @@ a {
   white-space: nowrap;
 }
 
-/* ---------- Piezas comunes ---------- */
+/* ---------- Shared pieces ---------- */
 .wrap {
   width: min(100% - 2 * var(--ui-space-5), var(--site-max));
   margin-inline: auto;
@@ -169,7 +169,7 @@ a {
   margin: 0 0 1.1em;
 }
 
-/* Rótulo pequeño, en la letra del sistema: capítulos, fechas, pies */
+/* Small label, in the system font: chapters, dates, captions */
 .label {
   font-family: var(--font-sans);
   font-size: var(--ui-font-size-footnote);
@@ -194,7 +194,7 @@ a {
   margin: 0;
 }
 
-/* Entrada de cada bloque: un fundido lento. Sin JavaScript o con movimiento reducido, se ve todo desde el principio */
+/* Entrance of each block: a slow fade. Without JavaScript or with reduced motion, everything shows from the start */
 .js [data-reveal] {
   opacity: 0;
   transition: opacity var(--slow) var(--ease-calm);

@@ -1,6 +1,6 @@
 /*
- * Vuelve a hacer la imagen que se enseña cuando el navegador no puede con el 3D (src/assets/reconstruction.webp),
- * con el fondo transparente para que valga en claro y en oscuro. Necesita la web en marcha (npm run dev):
+ * Recreates the image shown when the browser cannot handle the 3D (src/assets/reconstruction.webp),
+ * with a transparent background so it works in light and dark. Needs the site running (npm run dev):
  *
  *   node scripts/capture-3d.mjs
  */
@@ -10,7 +10,7 @@ import sharp from 'sharp';
 const browser = await webkit.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
 await page.addInitScript(() => {
-  // Sin esto el lienzo se vacía antes de poder leerlo
+  // Without this the canvas is cleared before it can be read
   const original = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type, options) {
     return original.call(this, type, type.startsWith('webgl') ? { ...options, preserveDrawingBuffer: true } : options);

@@ -1,5 +1,5 @@
 ---
-/* Cabecera: el nombre y el menú. En el móvil, el menú baja a una segunda línea. */
+/* Header: the name and the menu. On mobile, the menu drops to a second line. */
 import { nav, site } from '../lib/site.ts';
 
 const path = Astro.url.pathname;
@@ -29,7 +29,7 @@ const current = (href: string) => (href === '/' ? path === '/' : path.startsWith
 </header>
 
 <style>
-  /* El icono, con los colores del poblado: casas encaladas, puertas verdes y azoteas rojas */
+  /* The icon, with the colours of the village: whitewashed houses, green doors and red roofs */
   .mark {
     width: 1.4em;
     height: auto;

@@ -1,12 +1,12 @@
 /*
- * Convierte la maqueta (GLB con meshopt) en los dos archivos que carga src/reconstruction/model/:
+ * Turns the model (GLB with meshopt) into the two files src/reconstruction/model/ loads:
  *
- *   node scripts/scale-model.mjs ruta/al/chovito-exp.glb
+ *   node scripts/scale-model.mjs path/to/chovito-exp.glb
  *
- * La web no permite WebAssembly ni blob: (Content-Security-Policy), que es lo que necesitan el descompresor de meshopt
- * y las texturas dentro de un GLB. Aquí se descomprime una vez y se guarda la geometría en diferencias, por planos de
- * bytes y con gzip, que el navegador sabe abrir solo; la textura va aparte, como una imagen normal.
- * El GLB trae dos primitivas: la 0 es la tierra y la 1 el mar, con la máscara de orilla en COLOR_0.
+ * The site does not allow WebAssembly or blob: (Content-Security-Policy), which is what the meshopt decoder
+ * and the textures inside a GLB need. Here it is decoded once and the geometry is stored as deltas, in byte
+ * planes and with gzip, which the browser can open on its own; the texture goes separately, as a normal image.
+ * The GLB has two primitives: 0 is the land and 1 the sea, with the shoreline mask in COLOR_0.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -47,7 +47,7 @@ function accessor(i) {
 
 const planes = [];
 const zigzag = (v) => (v << 1) ^ (v >> 31);
-/** Diferencia con el anterior, en zigzag y separada en planos de bytes */
+/** Delta with the previous one, zigzag-encoded and split into byte planes */
 function delta(values, width) {
   const low = new Uint8Array(values.length);
   const high = new Uint8Array(values.length);
@@ -66,7 +66,7 @@ function delta(values, width) {
 const header = [];
 for (const [p, primitive] of gltf.meshes[0].primitives.entries()) {
   const source = accessor(primitive.indices)[0];
-  // Vértices en el orden en que se usan: así cada índice es «uno nuevo» o uno cercano
+  // Vertices in the order they are used: that way each index is «a new one» or a nearby one
   const order = [];
   const remap = new Map();
   const codes = new Uint32Array(source.length);
@@ -83,7 +83,7 @@ for (const [p, primitive] of gltf.meshes[0].primitives.entries()) {
   const { POSITION, NORMAL, TEXCOORD_0, COLOR_0 } = primitive.attributes;
   for (const channel of accessor(POSITION)) delta(pick(channel), 2);
   for (const channel of accessor(TEXCOORD_0)) delta(pick(channel), 2);
-  // El mar calcula sus normales; a la tierra no le hace falta la máscara
+  // The sea computes its normals; the land does not need the mask
   if (p === 0) for (const channel of accessor(NORMAL)) delta(pick(channel), 1);
   else delta(pick(accessor(COLOR_0)[0]), 1);
   header.push(order.length, source.length);

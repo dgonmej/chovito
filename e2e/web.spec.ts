@@ -1,6 +1,6 @@
 /*
- * Cada página carga sin errores y sin desbordar a lo ancho, en móvil, tableta y escritorio, en claro y en oscuro;
- * el recorrido, la comparación de antes y ahora, la reconstrucción en 3D y el formulario de fotos funcionan.
+ * Every page loads without errors and without horizontal overflow, on phone, tablet and desktop, in light and dark;
+ * the tour, the before-and-now comparison, the 3D reconstruction and the photo form work.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -9,7 +9,7 @@ const FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico', '/og.png', '/mark.
 const WIDTHS = [320, 375, 768, 1280];
 const SCHEMES = ['light', 'dark'] as const;
 
-/** Lo que sobresale a lo ancho (0 si nada) y el elemento responsable, para el mensaje de error */
+/** How much sticks out horizontally (0 if nothing) and the element responsible, for the error message */
 async function overflow(page: Page) {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth;
@@ -23,7 +23,7 @@ async function overflow(page: Page) {
 
 for (const scheme of SCHEMES)
   for (const width of WIDTHS)
-    test(`las páginas a ${width} px en ${scheme === 'light' ? 'claro' : 'oscuro'}`, async ({ page }) => {
+    test(`pages at ${width} px in ${scheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 800 });
       const errors: string[] = [];
@@ -35,29 +35,29 @@ for (const scheme of SCHEMES)
         await expect(page.locator('main')).toBeVisible();
         await expect(page.locator('h1')).toHaveCount(1);
         const { excess, culprit } = await overflow(page);
-        expect(excess, `${path} desborda ${excess} px por ${culprit}`).toBe(0);
+        expect(excess, `${path} overflows by ${excess} px because of ${culprit}`).toBe(0);
       }
       expect(errors).toEqual([]);
     });
 
-test('los archivos que genera la web responden', async ({ request }) => {
+test('the files the site generates respond', async ({ request }) => {
   for (const path of FILES) expect((await request.get(path)).status(), path).toBe(200);
   const sitemap = await (await request.get('/sitemap.xml')).text();
   for (const path of PAGES) expect(sitemap).toContain(`https://chovito.dgonmej.com${path}`);
 });
 
-test('el pie lleva a la página legal de esta web, y explica cómo pedir que se retire una foto', async ({ page }) => {
+test('the footer links to this site’s legal page and explains how to ask for a photo to be removed', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Legal y privacidad' }).click();
   await expect(page).toHaveURL(/\/legal\/$/);
   await expect(page.getByRole('heading', { name: 'Si sales en una foto, o es tuya' })).toBeVisible();
-  // Lo que dice de las cookies y del navegador tiene que ser verdad
+  // What it says about cookies and the browser has to be true
   for (const path of PAGES) await page.goto(path);
   expect(await page.context().cookies()).toEqual([]);
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
 
-test('el menú marca la sección en la que se está', async ({ page }) => {
+test('the menu marks the current section', async ({ page }) => {
   await page.goto('/la-ley/');
   const nav = page.getByRole('navigation', { name: 'Secciones' });
   await expect(nav.getByRole('link', { name: 'La ley' })).toHaveAttribute('aria-current', 'page');
@@ -67,7 +67,7 @@ test('el menú marca la sección en la que se está', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lo que se publicó');
 });
 
-test('el índice lleva a cada capítulo, y cada capítulo cita sus fuentes', async ({ page }) => {
+test('the index leads to each chapter, and each chapter cites its sources', async ({ page }) => {
   await page.goto('/');
   const index = page.getByRole('navigation', { name: 'El recorrido' }).getByRole('link');
   await expect(index).toHaveCount(6);
@@ -78,7 +78,7 @@ test('el índice lleva a cada capítulo, y cada capítulo cita sus fuentes', asy
     expect(await page.locator(`#${id} a[href^="https://"]`).count(), id).toBeGreaterThan(0);
 });
 
-test('las fotos de los capítulos cargan y enlazan su licencia y su original', async ({ page }) => {
+test('the chapter photos load and link their licence and original', async ({ page }) => {
   await page.goto('/');
   for (const id of ['el-mar', 'la-vida', 'la-lucha', 'los-derribos']) {
     const figure = page.locator(`#${id} figure.photo`);
@@ -92,12 +92,12 @@ test('las fotos de los capítulos cargan y enlazan su licencia y su original', a
   }
 });
 
-test('antes y ahora se compara con la barra y con el teclado', async ({ page }) => {
+test('before and now are compared with the slider and with the keyboard', async ({ page }) => {
   await page.goto('/#hoy');
   const slider = page.getByRole('slider', { name: 'Comparar antes y ahora' });
   const frame = page.locator('[data-compare]');
   await expect(frame).toHaveAttribute('style', /--pos: 50%/);
-  // Las dos ilustraciones cargan (AVIF o WebP, según el navegador)
+  // Both illustrations load (AVIF or WebP, depending on the browser)
   for (const name of [/^Antes: ilustración/, /^Ahora: ilustración/]) {
     const img = frame.getByRole('img', { name });
     await img.scrollIntoViewIfNeeded();
@@ -111,7 +111,7 @@ test('antes y ahora se compara con la barra y con el teclado', async ({ page }) 
   await expect(slider).toHaveAttribute('aria-valuetext', 'Solo ahora');
 });
 
-test('la galería enseña las fotos del álbum con su pie, o invita a compartirlas si aún no hay', async ({ page }) => {
+test('the gallery shows the album photos with their caption, or invites sharing them if there are none yet', async ({ page }) => {
   await page.goto('/fotos/');
   const gallery = page.getByRole('list', { name: 'Fotos de Cho Vito' });
   if (!(await gallery.isVisible())) {
@@ -126,7 +126,7 @@ test('la galería enseña las fotos del álbum con su pie, o invita a compartirl
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
   await expect(first.locator('source[type="image/avif"]')).toHaveAttribute('srcset', /^\/photos\/.+ \d+w/);
   await expect(first.getByRole('link', { name: /^Ver la foto entera/ })).toHaveAttribute('href', /^\/photos\/[a-f0-9]{24}-\d+\.webp$/);
-  // Las fotos con licencia Creative Commons la enlazan, junto a su fuente, como pide la licencia
+  // Photos with a Creative Commons licence link it, along with their source, as the licence requires
   for (const link of await gallery.locator('a[rel~="license"]').all()) {
     await expect(link).toHaveAttribute('href', /^https:\/\/creativecommons\.org\/licenses\/[a-z-]+\/\d\.\d\/deed\.es$/);
   }
@@ -135,17 +135,17 @@ test('la galería enseña las fotos del álbum con su pie, o invita a compartirl
   }
 });
 
-test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no puede', async ({ page }) => {
-  // La CI dibuja sin tarjeta gráfica: solo la carga ya puede gastar los 30 s de un test normal
+test('the 3D reconstruction loads and changes view, or explains why it cannot', async ({ page }) => {
+  // CI draws without a graphics card: loading alone can use up the 30 s of a normal test
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  // Con movimiento reducido el mar empieza quieto: la CI dibuja sin tarjeta gráfica y animarlo la bloquea
+  // With reduced motion the sea starts still: CI draws without a graphics card and animating it blocks it
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/reconstruccion/');
   const scene = page.getByRole('region', { name: 'Reconstrucción en 3D de Cho Vito' });
   await expect(scene).toBeVisible();
-  // Sin WebGL 2 (algunos navegadores sin tarjeta gráfica) se avisa en lugar de dibujar
+  // Without WebGL 2 (some browsers without a graphics card) it shows a notice instead of drawing
   const unsupported = scene.getByText('necesita WebGL 2');
   const views = scene.getByRole('group', { name: 'Vistas' });
   await expect(unsupported.or(views.getByRole('button', { name: 'Vista aérea' }))).toBeVisible({ timeout: 30_000 });
@@ -161,12 +161,12 @@ test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no pu
   await expect(water).toHaveAttribute('aria-pressed', 'true');
   await water.click();
   await expect(water).toHaveAttribute('aria-pressed', 'false');
-  // Acercarse deja de ser una vista predefinida
+  // Zooming in is no longer a preset view
   await scene.getByRole('button', { name: 'Acercar', exact: true }).click();
   await expect(views.getByRole('button', { name: 'Desde el mar' })).toHaveAttribute('aria-pressed', 'false');
   await scene.getByRole('button', { name: 'Volver a la vista inicial' }).click();
   await expect(views.getByRole('button', { name: 'Vista aérea' })).toHaveAttribute('aria-pressed', 'true');
-  // Las señales llevan a cada lugar y se esconden al llegar
+  // The markers lead to each place and hide on arrival
   const plaza = scene.getByRole('group', { name: 'Lugares' }).getByRole('button', { name: 'La plaza' });
   await plaza.click();
   await expect(plaza).toBeHidden();
@@ -174,7 +174,7 @@ test('la reconstrucción en 3D carga y cambia de vista, o explica por qué no pu
   expect(errors).toEqual([]);
 });
 
-test('sin WebGL 2 se enseña una imagen de la reconstrucción', async ({ page }) => {
+test('without WebGL 2 an image of the reconstruction is shown', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
@@ -187,7 +187,7 @@ test('sin WebGL 2 se enseña una imagen de la reconstrucción', async ({ page })
   await expect(scene.getByRole('group', { name: 'Vistas' })).toHaveCount(0);
 });
 
-test('si la maqueta no se descarga, lo dice y se puede volver a la reconstrucción', async ({ page }) => {
+test('if the model fails to download, it says so and you can go back to the reconstruction', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/scale-model.*\.bin/, (route) => route.abort());
@@ -202,7 +202,7 @@ test('si la maqueta no se descarga, lo dice y se puede volver a la reconstrucci�
   expect(errors).toEqual([]);
 });
 
-test('la maqueta con IA se carga al elegirla, avisa de lo que es y se puede volver', async ({ page }) => {
+test('the AI model loads when chosen, warns what it is and you can go back', async ({ page }) => {
   const errors: string[] = [];
   const models: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -215,7 +215,7 @@ test('la maqueta con IA se carga al elegirla, avisa de lo que es y se puede volv
   const warning = page.getByText('la ha generado una inteligencia artificial');
   await expect(scene).toBeVisible();
   await expect(warning).toBeHidden();
-  // Pesa: no se descarga hasta que se pide
+  // It is heavy: it is not downloaded until requested
   expect(models).toEqual([]);
 
   await modes.getByRole('button', { name: 'Maqueta con IA' }).click();
@@ -227,7 +227,7 @@ test('la maqueta con IA se carga al elegirla, avisa de lo que es y se puede volv
     await expect(model.getByRole('status')).toHaveCount(0, { timeout: 20_000 });
     const aerial = model.getByRole('button', { name: 'Vista aérea' });
     await expect(aerial).toHaveAttribute('aria-pressed', 'true');
-    // Se navega igual que la reconstrucción: también por los lugares señalados
+    // Navigation works like the reconstruction: also through the marked places
     const square = model.getByRole('button', { name: 'La plaza' });
     await square.click();
     await expect(aerial).toHaveAttribute('aria-pressed', 'false');
@@ -241,7 +241,7 @@ test('la maqueta con IA se carga al elegirla, avisa de lo que es y se puede volv
   expect(errors).toEqual([]);
 });
 
-test('el formulario de fotos avisa de lo que falta y no envía nada todavía', async ({ page }) => {
+test('the photo form flags what is missing and does not send anything yet', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (r) => r.method() === 'POST' && requests.push(r.url()));
   await page.goto('/tus-fotos/');
@@ -254,14 +254,14 @@ test('el formulario de fotos avisa de lo que falta y no envía nada todavía', a
   await page.getByLabel('Tu nombre').fill('Ana');
   await expect(page.getByText('Escribe tu nombre.')).toBeHidden();
   await page.getByLabel('Correo o teléfono').fill('ana@example.com');
-  await page.getByLabel('Fotos').setInputFiles({ name: 'casa.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('foto') });
+  await page.getByLabel('Fotos').setInputFiles({ name: 'house.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('photo') });
   await page.getByLabel(/tengo permiso/).check();
   await page.getByRole('button', { name: 'Enviar las fotos' }).click();
   await expect(page.getByRole('status')).toContainText('todavía no está activo');
   expect(requests).toEqual([]);
 });
 
-test('una dirección que no existe da la página 404', async ({ page }) => {
+test('an address that does not exist gives the 404 page', async ({ page }) => {
   await page.goto('/no-existe/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aquí no hay nada');
 });

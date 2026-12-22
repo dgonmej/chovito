@@ -1,12 +1,12 @@
 /*
- * Ejemplo de integración en Angular (componente independiente, Angular 17 o posterior).
+ * Integration example for Angular (standalone component, Angular 17 or later).
  *
- * 1. Compila el módulo suelto en este repositorio (npm run build:3d) y copia dist-reconstruction/chovito-3d.js
- *    junto a este componente, con chovito-3d.d.ts (los tipos). Lleva Three.js dentro: no hay que instalar nada más.
- * 2. Usa el componente:  <app-cho-vito-3d view="aerial" />
+ * 1. Build the standalone module in this repository (npm run build:3d) and copy dist-reconstruction/chovito-3d.js
+ *    next to this component, with chovito-3d.d.ts (the types). It bundles Three.js: nothing else to install.
+ * 2. Use the component:  <app-cho-vito-3d view="aerial" />
  *
- * La escena se crea fuera de la zona de Angular, para que su bucle de dibujo no dispare la detección de cambios,
- * y se libera al destruir el componente.
+ * The scene is created outside the Angular zone, so its render loop does not trigger change detection,
+ * and it is released when the component is destroyed.
  */
 import { ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, afterNextRender, effect, inject, input, signal, viewChild } from '@angular/core';
 import { mountChoVito, type ChoVitoScene, type ViewName } from './chovito-3d.js';
@@ -28,7 +28,7 @@ import { mountChoVito, type ChoVitoScene, type ViewName } from './chovito-3d.js'
   ],
 })
 export class ChoVito3dComponent implements OnDestroy {
-  /** Vista que se muestra; al cambiarla, la cámara vuela hasta ella */
+  /** View shown; when it changes, the camera flies to it */
   readonly view = input<ViewName>('aerial');
   readonly quality = input<'auto' | 'high' | 'medium' | 'low'>('auto');
   readonly ready = signal(false);
@@ -38,7 +38,7 @@ export class ChoVito3dComponent implements OnDestroy {
   private scene: ChoVitoScene | null = null;
 
   constructor() {
-    // Solo en el navegador (no en el renderizado en servidor)
+    // Only in the browser (not in server-side rendering)
     afterNextRender(() => {
       this.scene = this.zone.runOutsideAngular(() =>
         mountChoVito(this.host().nativeElement, { quality: this.quality(), initialView: this.view() }),

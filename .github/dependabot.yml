@@ -1,5 +1,5 @@
-# Avisa de versiones nuevas con pull requests a main, una vez por semana. Los parches y versiones menores
-# llegan juntos en un solo PR; cada versión mayor, en el suyo, porque puede romper algo.
+# Flags new versions with pull requests to main, once a week. Patches and minor versions
+# arrive together in a single PR; each major version in its own, because it may break something.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -12,7 +12,7 @@ updates:
       menores:
         update-types: [minor, patch]
     ignore:
-      # Los tipos de Node siguen la versión del servidor (24); TypeScript 7 cambia mucho: se sube a mano
+      # Node types follow the server's version (24); TypeScript 7 changes a lot: it is upgraded by hand
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
       - dependency-name: typescript

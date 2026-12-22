@@ -1,20 +1,20 @@
 /*
- * La historia de Cho Vito con lo publicado hasta ahora, contada del lado de los vecinos: lo que pasó fue una
- * injusticia y el texto lo dice. Cada dato sale de una fuente de sources.ts (su id va en «sources»); lo que solo
- * consta como denuncia de los vecinos se cuenta como denuncia. Donde las fuentes no coinciden, el texto lo dice. Cuando lleguen las fotos y los testimonios
- * de los vecinos, irán aquí (y más adelante, en el panel de dgonmej-api).
+ * The history of Cho Vito with what has been published so far, told from the residents' side: what happened was an
+ * injustice and the text says so. Each fact comes from a source in sources.ts (its id goes in «sources»); what is only
+ * on record as a complaint by the residents is told as a complaint. Where the sources disagree, the text says so. When the photos and testimonies
+ * of the residents arrive, they will go here (and later on, in the dgonmej-api panel).
  */
 import type { SourceId } from './sources.ts';
 
 export interface Chapter {
   id: string;
   number: number;
-  /** Años que cubre, para el índice y la cabecera del capítulo */
+  /** Years it covers, for the index and the chapter header */
   period: string;
   title: string;
-  /** Párrafos del texto, en orden */
+  /** Paragraphs of the text, in order */
   body: string[];
-  /** La foto del capítulo; sin «img», el hueco de la que falta, y su pie dice qué irá en él */
+  /** The chapter photo; without «img», the gap for the missing one, and its caption says what will go there */
   photo?: ChapterPhoto;
   sources: SourceId[];
 }
@@ -22,16 +22,16 @@ export interface Chapter {
 export interface ChapterPhoto {
   caption: string;
   credit?: string;
-  /** Nombre base en public/img: «mar» -> /img/sea-672.avif, /img/sea-1000.webp… */
+  /** Base name in public/img: «sea» -> /img/sea-672.avif, /img/sea-1000.webp… */
   img?: string;
   alt?: string;
-  /** Licencia Creative Commons, si la tiene: «CC BY-NC-SA 2.0» */
+  /** Creative Commons licence, if it has one: «CC BY-NC-SA 2.0» */
   license?: string;
-  /** Página de la foto original */
+  /** Page of the original photo */
   source?: string;
 }
 
-/** Fotos de arribalasqueluchan! en Flickr (CC BY-NC-SA 2.0), pasadas a tinta sobre papel: hay que decirlo y enlazar */
+/** Photos by arribalasqueluchan! on Flickr (CC BY-NC-SA 2.0), turned into ink on paper: this must be stated and linked */
 const flickr = (photo: string, album: string) => ({
   credit: 'arribalasqueluchan!, en blanco y negro',
   license: 'CC BY-NC-SA 2.0',
@@ -42,7 +42,7 @@ const EVICTION = '72157632029185656';
 
 export interface Milestone {
   year: string;
-  /** Fecha exacta, si se conoce (para el atributo datetime) */
+  /** Exact date, if known (for the datetime attribute) */
   date?: string;
   text: string;
 }

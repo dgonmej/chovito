@@ -1,7 +1,7 @@
 ---
 /*
- * El poblado en 3D, con dos modos: la reconstrucción sobre el plano calcado de la ortofoto de 2008 y una maqueta
- * generada con inteligencia artificial, que solo se descarga si se elige.
+ * The village in 3D, with two modes: the reconstruction over the map traced from the 2008 orthophoto and a model
+ * generated with artificial intelligence, which is only downloaded if chosen.
  */
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
@@ -144,7 +144,7 @@ const captureAlt = 'La reconstrucción de Cho Vito vista desde el aire: las casa
 <script>
   import type { ChoVitoScene } from '../../reconstruction/stage.ts';
 
-  // Cada modo (y Three.js) se carga aparte, para que la página aparezca enseguida. Solo hay una escena montada a la vez
+  // Each mode (and Three.js) loads separately, so the page shows up right away. Only one scene is mounted at a time
   const container = document.querySelector<HTMLElement>('[data-scene-3d]');
   const modes = document.querySelector<HTMLElement>('[data-modes]');
   if (container && modes) {
@@ -152,7 +152,7 @@ const captureAlt = 'La reconstrucción de Cho Vito vista desde el aire: las casa
       reconstruccion: async () => (await import('../../reconstruction/index.ts')).mountChoVito,
       maqueta: async () => (await import('../../reconstruction/model/index.ts')).mountChoVitoModel,
     };
-    // La imagen que sustituye a la reconstrucción si no se puede dibujar. La maqueta no la usa: no es la misma
+    // The image that replaces the reconstruction if it cannot be drawn. The model does not use it: it is not the same
     const poster = { src: container.dataset.capture!, alt: container.dataset.captureAlt! };
     let scene: ChoVitoScene | null = null;
     let current: keyof typeof load | null = null;
@@ -167,10 +167,10 @@ const captureAlt = 'La reconstrucción de Cho Vito vista desde el aire: las casa
       container.querySelector('[data-failed]')?.remove();
       try {
         const mount = await load[mode]();
-        // Mientras se cargaba se ha podido elegir el otro
+        // While it was loading, the other one may have been chosen
         if (current === mode && !scene) scene = mount(container, mode === 'reconstruccion' ? { poster } : {});
       } catch {
-        // Sin conexión, o al salir de la página a media descarga
+        // Offline, or when leaving the page mid-download
         if (current !== mode) return;
         const message = document.createElement('p');
         message.dataset.failed = '';

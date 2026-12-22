@@ -1,6 +1,6 @@
 /*
- * Vegetación de costa seca: matas bajas de tabaiba y balo por la ladera, grupos de árboles donde los hay en la foto,
- * palmeras a lo largo de la carretera y unas gaviotas sobre el agua. Todo con instancias.
+ * Dry coastal vegetation: low tabaiba and balo bushes along the slope, groups of trees where the photo shows them,
+ * palm trees along the road and a few gulls over the water. All with instances.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,8 +16,8 @@ interface Clump {
 }
 
 /**
- * Follaje: ramilletes de hojas (planos con transparencia) repartidos por la superficie de unas bolas. Las normales salen
- * del centro de cada bola, para que la copa reciba la luz como un volumen y no como papeles sueltos.
+ * Foliage: sprigs of leaves (transparent planes) spread over the surface of a few balls. The normals come out
+ * from the centre of each ball, so the crown takes the light as a volume and not as loose sheets of paper.
  */
 function foliage(clumps: Clump[], cards: number, cardSize: number, seed: number) {
   const rnd = createRandom(seed);
@@ -38,7 +38,7 @@ function foliage(clumps: Clump[], cards: number, cardSize: number, seed: number)
       g.translate(at[0] + n.x * size[0] * depth, y, at[2] + n.z * size[2] * depth);
       const normals = g.getAttribute('normal');
       const colors = new Float32Array(12);
-      // Más oscuro por dentro y por abajo
+      // Darker inside and underneath
       const shade = (0.45 + 0.6 * ((y - low) / (high - low))) * (0.45 + 0.55 * depth) * rnd.range(0.85, 1.15);
       for (let k = 0; k < 4; k++) {
         normals.setXYZ(k, n.x, n.y * 0.8 + 0.35, n.z);
@@ -52,7 +52,7 @@ function foliage(clumps: Clump[], cards: number, cardSize: number, seed: number)
   return merged;
 }
 
-/** Hojas recortadas por la transparencia, con la misma luz por las dos caras */
+/** Leaves cut out by transparency, with the same light on both sides */
 function leafMaterial(map: THREE.Texture, vertexColors = true, alphaTest = 0.42) {
   const material = new THREE.MeshStandardMaterial({ map, vertexColors, alphaTest, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.8 });
   material.onBeforeCompile = (shader) => {
@@ -62,7 +62,7 @@ function leafMaterial(map: THREE.Texture, vertexColors = true, alphaTest = 0.42)
   return material;
 }
 
-/** ¿Hay sitio para una planta aquí? Lejos de casas, caminos y de la orilla */
+/** Is there room for a plant here? Away from houses, paths and the shore */
 function createFreeTest(field: Heightfield) {
   const occupied = createOccupancy(field, 0.9);
   return (x: number, z: number) =>
@@ -70,14 +70,14 @@ function createFreeTest(field: Heightfield) {
 }
 
 function palmGeometry() {
-  // Tronco ligeramente curvado y una corona de hojas arqueadas
+  // Slightly curved trunk and a crown of arched leaves
   const trunk = new THREE.CylinderGeometry(0.22, 0.32, 9, 7, 6).toNonIndexed();
   trunk.translate(0, 4.5, 0);
   const tp = trunk.getAttribute('position');
   for (let i = 0; i < tp.count; i++) tp.setX(i, tp.getX(i) + Math.pow(tp.getY(i) / 9, 2) * 0.8);
   trunk.computeVertexNormals();
 
-  // Corona en tres pisos: hojas nuevas tiesas, las de en medio arqueadas y la falda seca colgando
+  // Crown in three tiers: stiff new leaves, arched middle ones and the dry skirt hanging down
   const leaves: THREE.BufferGeometry[] = [];
   const green = new THREE.Color(PALETTE.palm);
   const dry = new THREE.Color(PALETTE.palmDry);
@@ -93,15 +93,15 @@ function palmGeometry() {
       const leaf = new THREE.PlaneGeometry(1.5, tier.length, 2, 6);
       const p = leaf.getAttribute('position');
       for (let k = 0; k < p.count; k++) {
-        const y = p.getY(k) + tier.length / 2; // 0 en la base
+        const y = p.getY(k) + tier.length / 2; // 0 at the base
         const t = y / tier.length;
-        // Las pinnas caen a los lados del nervio
+        // The leaflets fall to the sides of the rib
         p.setZ(k, -t * t * tier.arch - Math.abs(p.getX(k)) * 0.45);
         p.setY(k, y);
       }
       leaf.computeVertexNormals();
       leaf.rotateX(-Math.PI / 2 + Math.max(-1.1, tier.lift));
-      // rotateX deja la hoja hacia -z; se tumba y se reparte en círculo
+      // rotateX leaves the leaf pointing to -z; it is laid down and spread in a circle
       leaf.rotateY(((i + rnd.range(-0.3, 0.3)) / tier.count) * Math.PI * 2);
       leaf.translate(0.8, 9, 0);
       const shade = tier.tint.clone().multiplyScalar(rnd.range(0.8, 1.2));
@@ -123,11 +123,11 @@ export function buildVegetation(field: Heightfield, density: number) {
   const up = new THREE.Vector3(0, 1, 0);
   const tint = new THREE.Color();
 
-  // Matas: más densas donde el ruido lo dice, como las manchas verdes de la foto
+  // Bushes: denser where the noise says so, like the green patches in the photo
   const shrubs: { x: number; z: number; s: number }[] = [];
   const attempts = 8000 * density;
   for (let i = 0; i < attempts; i++) {
-    // La mitad, cerca de las casas: es donde se miran
+    // Half of them near the houses: that is where people look
     const near = i % 2 === 0;
     const x = near ? rnd.range(-70, 80) : rnd.range(WORLD.minX + 3, WORLD.maxX - 3);
     const z = near ? rnd.range(-55, 30) : rnd.range(WORLD.minZ + 3, WORLD.maxZ - 3);
@@ -150,7 +150,7 @@ export function buildVegetation(field: Heightfield, density: number) {
   shrubMesh.receiveShadow = true;
   group.add(shrubMesh);
 
-  // Hierba seca, que da el color pajizo de la ladera
+  // Dry grass, which gives the slope its straw colour
   const tufts: { x: number; z: number; s: number }[] = [];
   for (let i = 0; i < 15000 * density; i++) {
     const x = rnd.range(WORLD.minX + 2, WORLD.maxX - 2);
@@ -175,7 +175,7 @@ export function buildVegetation(field: Heightfield, density: number) {
   grass.receiveShadow = true;
   group.add(grass);
 
-  // Árboles: copa de cuatro bolas sobre un tronco corto
+  // Trees: a crown of four balls on a short trunk
   const trees: { x: number; z: number; s: number }[] = [];
   for (const grove of TREE_GROVES) {
     const c = toWorld(grove.at);
@@ -213,7 +213,7 @@ export function buildVegetation(field: Heightfield, density: number) {
     group.add(mesh);
   }
 
-  // Palmeras: la fila de la carretera y las de la plaza
+  // Palm trees: the row along the road and those in the square
   const { trunk, crown } = palmGeometry();
   const inBlock = (palm: (typeof PALMS)[number]) => {
     const { x, z } = toWorld(palm.at);
@@ -227,7 +227,7 @@ export function buildVegetation(field: Heightfield, density: number) {
   const palmCrown = new THREE.InstancedMesh(crown, leafMaterial(createFrondTexture()), palms.length);
   palms.forEach((p, i) => {
     q.setFromAxisAngle(up, rnd.range(0, 6.28));
-    // El tronco crece; la copa, menos
+    // The trunk grows; the crown, less so
     const tall = p.height / 9;
     const wide = p.crown ?? 0.45 + 0.4 * Math.min(1, tall);
     m.compose(p.at, q, new THREE.Vector3(wide, tall, wide));
@@ -245,10 +245,10 @@ export function buildVegetation(field: Heightfield, density: number) {
   return group;
 }
 
-/** Gaviotas planeando en círculos sobre el agua */
+/** Gulls gliding in circles over the water */
 export function buildGulls(count: number) {
   const wing = new THREE.BufferGeometry();
-  // Una «uve» abierta: dos alas
+  // An open «V»: two wings
   wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, -0.9, 0.18, -0.15, 0, 0, -0.25, 0, 0, 0.25, 0, 0, -0.25, 0.9, 0.18, -0.15], 3));
   wing.computeVertexNormals();
   const mesh = new THREE.InstancedMesh(wing, new THREE.MeshStandardMaterial({ color: '#cfccc2', side: THREE.DoubleSide, roughness: 0.8 }), count);

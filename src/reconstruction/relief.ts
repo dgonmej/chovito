@@ -1,6 +1,6 @@
 /*
- * Relieve real de la zona, remuestreado del modelo digital del terreno del IGN (MDT05, CC BY 4.0 scne.es).
- * Coordenadas del modelo: metros, x al este y z al sur, con el origen en la cala. Un byte por punto, en base64.
+ * Real relief of the area, resampled from the IGN digital terrain model (MDT05, CC BY 4.0 scne.es).
+ * Model coordinates: metres, x east and z south, with the origin at the cove. One byte per point, in base64.
  */
 export interface Relief {
   x0: number;
@@ -8,7 +8,7 @@ export interface Relief {
   cell: number;
   cols: number;
   rows: number;
-  /** Metros por unidad guardada */
+  /** Metres per stored unit */
   unit: number;
   data: string;
 }

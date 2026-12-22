@@ -1,12 +1,12 @@
 /*
- * La maqueta: un modelo de Cho Vito generado con inteligencia artificial (Tripo), con el mar animado. Es el segundo modo
- * de la página 3D y se carga aparte, solo si se pide.
+ * The model: a model of Cho Vito generated with artificial intelligence (Tripo), with an animated sea. It is the second mode
+ * of the 3D page and loads separately, only if requested.
  *
  *   import { mountChoVitoModel } from './reconstruction/model/index.ts';
  *   const scene = mountChoVitoModel(document.querySelector('#maqueta'));
  *
- * Se maneja igual que la reconstrucción (ver ../index.ts). No sigue el plano real: es una pieza de ambiente.
- * Los archivos salen de scripts/scale-model.mjs.
+ * It is handled the same as the reconstruction (see ../index.ts). It does not follow the real map: it is an ambient piece.
+ * The files come from scripts/scale-model.mjs.
  */
 import * as THREE from 'three';
 import type { MarkerSpec, ViewName, ViewSpec } from '../layout.ts';
@@ -17,7 +17,7 @@ import { unpackModel, type ModelPart } from './unpack.ts';
 import geometryUrl from './scale-model.bin?url';
 import textureUrl from './scale-model.webp?url';
 
-/** Metros aproximados por unidad del modelo (que va de -1 a 1), para que el oleaje y la cámara tengan medidas normales */
+/** Approximate metres per model unit (which goes from -1 to 1), so the waves and the camera have normal sizes */
 const SCALE = 75;
 
 const VIEWS: Record<ViewName, ViewSpec> = {
@@ -27,7 +27,7 @@ const VIEWS: Record<ViewName, ViewSpec> = {
   sea: { label: 'Desde el mar', position: [104, 27, -4], target: [-12, 3, 0] },
 };
 
-/** Los mismos lugares que en la reconstrucción, donde los pone el modelo */
+/** The same places as in the reconstruction, where the model puts them */
 const MARKERS: MarkerSpec[] = [
   { label: 'La plaza', at: [-14, 8, 12], go: { position: [16, 19, 24], target: [-15, 6, 10] } },
   { label: 'Las casas del risco', at: [-19, 15.5, -25], go: { position: [14, 18, -6], target: [-18, 9, -21] } },
@@ -36,13 +36,13 @@ const MARKERS: MarkerSpec[] = [
 
 const BOUNDS = {
   target: { minX: -45, maxX: 45, minY: 0, maxY: 25, minZ: -70, maxZ: 70 },
-  // Más cerca, las casas del modelo se deshacen
+  // Any closer, the model's houses fall apart
   minDistance: 34,
   maxDistance: 260,
   maxPolarAngle: 1.5,
 };
 
-/** La maqueta entera, para encuadrarla */
+/** The whole model, to frame it */
 const FRAME = { min: [-48, -14, -75], max: [48, 28, 75] } as const;
 
 export function mountChoVitoModel(container: HTMLElement, options: ChoVitoOptions = {}): ChoVitoScene {
@@ -65,7 +65,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   await progress(0.04, 'Descargando el modelo');
 
   const texture = new THREE.TextureLoader().loadAsync(textureUrl);
-  // Si se desmonta o falla la geometría antes de que llegue, se libera igual
+  // If it is unmounted or the geometry fails before it arrives, it is freed anyway
   texture.catch(() => {});
   onDispose(() => void texture.then((t) => t.dispose(), () => {}));
   const response = await fetch(geometryUrl, { signal: abort.signal });
@@ -88,7 +88,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   });
   map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
-  // Sin cielo ni horizonte: la maqueta descansa sobre el papel de la página
+  // No sky or horizon: the model rests on the page paper
   const scene = new THREE.Scene();
   onDispose(() => disposeScene(scene));
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 1200);
@@ -98,7 +98,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   sun.position.copy(sunDir).multiplyScalar(300);
   scene.add(sun);
 
-  // El nivel del mar es la altura más común de su malla: se lleva a cero
+  // Sea level is the most common height of its mesh: it is moved to zero
   const seaLevel = medianHeight(sea);
   const group = new THREE.Group();
   group.name = 'maqueta';
@@ -111,7 +111,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   const landMesh = new THREE.Mesh(landGeometry, landMaterial(map));
   const seaGeometry = partGeometry(sea);
   seaGeometry.setAttribute('aSea', new THREE.BufferAttribute(sea.mask!, 1, true));
-  // Las normales del mar las pone el oleaje; estas son las de un mar en calma
+  // The sea normals are set by the waves; these are those of a calm sea
   const flat = new Int8Array(sea.mask!.length * 3);
   for (let i = 1; i < flat.length; i += 3) flat[i] = 127;
   seaGeometry.setAttribute('normal', new THREE.BufferAttribute(flat, 3, true));
@@ -145,7 +145,7 @@ function medianHeight({ positions }: ModelPart) {
   return heights[heights.length >> 1] / 32767;
 }
 
-/** Altura máxima del modelo por casillas, para que la cámara no lo atraviese */
+/** Maximum height of the model per cell, so the camera does not pass through it */
 function groundLookup({ positions }: ModelPart, seaLevel: number) {
   const cells = 96;
   const top = new Float32Array(cells * cells).fill(-Infinity);
@@ -161,9 +161,9 @@ function groundLookup({ positions }: ModelPart, seaLevel: number) {
   };
 }
 
-/** La tierra va tal cual, salvo el canto del bloque, donde la textura trae restos de espuma pintada */
+/** The land goes as is, except the edge of the block, where the texture has remains of painted foam */
 function landMaterial(map: THREE.Texture) {
-  // Por las dos caras: entre las mallas hay rendijas, y por ellas se vería el papel del fondo
+  // Both sides: there are gaps between the meshes, and the background paper would show through them
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.92, side: THREE.DoubleSide });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = `varying vec3 vPlace;\n${shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;')}`;
@@ -172,15 +172,15 @@ function landMaterial(map: THREE.Texture) {
   return material;
 }
 
-/** Apaga lo claro en las paredes verticales por debajo del nivel del mar */
+/** Turns off the bright parts on vertical walls below sea level */
 const WALL = (place: string) => /* glsl */ `
   float upright = 1.0 - smoothstep(0.3, 0.7, abs(normalize(cross(dFdx(${place}), dFdy(${place}))).y));
   float wall = upright * (1.0 - smoothstep(-0.9, -0.2, ${place}.y));
   diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb, vec3(0.012, 0.014, 0.016)), wall);`;
 
 /**
- * El mar conserva su textura y encima se le añaden oleaje, brillo y espuma que respira. Todo se apaga hacia la orilla
- * (aSea), donde la malla se une con la tierra: así no se nota el corte ni se abren huecos.
+ * The sea keeps its texture and waves, glint and breathing foam are added on top. All of it fades towards the shore
+ * (aSea), where the mesh meets the land: that way the cut does not show and no gaps open.
  */
 function seaMaterial(map: THREE.Texture, time: { value: number }) {
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.92 });
@@ -205,14 +205,14 @@ function seaMaterial(map: THREE.Texture, time: { value: number }) {
       varying float vSea;
       varying vec3 vSeaPoint;
 
-      // Pendiente del agua: suma de ondas cortas en varias direcciones
+      // Slope of the water: sum of short waves in several directions
       vec2 waterSlope(vec2 p) {
         vec2 g = vec2(0.0);
         vec2 dir = vec2(0.95, 0.31);
         float k = 0.38;
         float a = 0.085;
         for (int i = 0; i < 7; i++) {
-          // Deforma el punto con lo ya sumado, para que no se vea una rejilla
+          // Warps the point with what has been summed so far, so no grid shows
           g += dir * a * cos(dot(dir, p + g * 2.2) * k + uTime * sqrt(9.8 * k) * 0.75);
           dir = mat2(-0.737, 0.676, -0.676, -0.737) * dir;
           k *= 1.63;
@@ -226,10 +226,10 @@ function seaMaterial(map: THREE.Texture, time: { value: number }) {
           /* glsl */ `#include <map_fragment>
           ${WALL('vSeaPoint')}
           vec2 slope = waterSlope(vSeaPoint.xz);
-          // El canto del bloque también es mar en la malla, pero no lleva oleaje
+          // The edge of the block is also sea in the mesh, but has no waves
           float top = abs(normalize(cross(dFdx(vSeaPoint), dFdy(vSeaPoint))).y);
           float open = vSea * smoothstep(0.55, 0.85, top);
-          // La espuma ya está pintada en la textura: se aclara y se apaga a ritmo de ola
+          // The foam is already painted in the texture: it is brightened and dimmed to the rhythm of the waves
           float painted = smoothstep(0.12, 0.45, dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)));
           float breath = 0.5 + 0.5 * sin(uTime * 1.1 + dot(vSeaPoint.xz, vec2(0.16, 0.09)) + slope.x * 6.0);
           diffuseColor.rgb *= 1.0 + open * (painted * (breath - 0.45) * 0.7 + (slope.x + slope.y) * 0.9);`,

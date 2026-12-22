@@ -1,7 +1,7 @@
 /*
- * Rocas volcánicas: bloques de lava en los tramos de roca de la orilla, callaos sueltos en las playas, los roques de la
- * punta y piedras por la ladera. Unas pocas formas distintas, repetidas con instancias (una sola llamada de dibujo por
- * forma), cada una con su tamaño, giro y tono.
+ * Volcanic rocks: lava blocks on the rocky stretches of the shore, loose boulders on the beaches, the stacks off the
+ * point and stones along the slope. A few different shapes, repeated with instances (a single draw call per
+ * shape), each with its own size, rotation and tone.
  */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -12,7 +12,7 @@ import { lavaMaterial } from './surface.ts';
 import { createOccupancy, type Heightfield } from './terrain.ts';
 import { createLavaTexture } from './textures.ts';
 
-/** Una roca: icosaedro deformado y cortado por varios planos, para que tenga caras y aristas; lo fino lo pone la textura */
+/** A rock: an icosahedron deformed and cut by several planes, so it has faces and edges; the fine detail comes from the texture */
 function rockGeometry(seed: number, detail = 2) {
   const rnd = createRandom(seed * 977);
   const raw = new THREE.IcosahedronGeometry(1, detail);
@@ -46,7 +46,7 @@ interface RockInstance {
   z: number;
   scale: number;
   flat: number;
-  /** Cota de la cima, en las rocas que salen del agua */
+  /** Height of the top, for the rocks sticking out of the water */
   top?: number;
 }
 
@@ -57,7 +57,7 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
   const occupied = createOccupancy(field, 0.5);
   const inBlock = (x: number, z: number, margin: number) => x > WORLD.minX + margin && x < WORLD.maxX - margin && z > WORLD.minZ + margin && z < WORLD.maxZ - margin;
 
-  // Orilla: bloques de lava en los tramos de roca, callaos grandes en las playas
+  // Shore: lava blocks on the rocky stretches, large boulders on the beaches
   for (let i = 0; i < COAST.length - 1; i++) {
     const a = COAST[i];
     const b = COAST[i + 1];
@@ -65,7 +65,7 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
     const inland = { x: (b.z - a.z) / length, z: -(b.x - a.x) / length };
     const rocky = COAST_KIND[i] === 'rock';
     const beach = COAST_KIND[i] === 'beach';
-    // En la cala, bajo las casas, los callaos se ven de cerca: van muchos más
+    // In the cove, below the houses, the boulders are seen up close: there are many more
     const count = length * density * (rocky ? 5 : beach ? 85 : 0.35);
     for (let k = 0; k < count; k++) {
       const t = rnd.next();
@@ -73,12 +73,12 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
       const x = a.x + (b.x - a.x) * t + inland.x * d;
       const z = a.z + (b.z - a.z) * t + inland.z * d;
       if (!inBlock(x, z, 1.8) || occupied(x, z)) continue;
-      // Más gruesos arriba que junto al agua
+      // Thicker higher up than next to the water
       if (beach) pebbles.push({ x, z, scale: rnd.range(0.07, 0.13) + Math.pow(rnd.next(), 3) * 0.16 * (d / 14), flat: rnd.range(0.6, 1) });
       else placed.push({ x, z, scale: 0.35 + Math.pow(rnd.next(), 2) * 1.5, flat: rnd.range(0.6, 1) });
     }
   }
-  // Los roques de la punta y el peñasco del paseo: cada uno, un racimo
+  // The stacks off the point and the crag on the promenade: each one, a cluster
   for (const [px, py, radius, top] of [...SEA_ROCKS, ...LAND_ROCKS]) {
     const c = toWorld([px, py]);
     if (!inBlock(c.x, c.z, radius)) continue;
@@ -88,7 +88,7 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
       placed.push({ x: c.x + Math.cos(a) * radius, z: c.z + Math.sin(a) * radius, scale: radius * rnd.range(0.2, 0.42), flat: 0.8, top: top * rnd.range(0.3, 0.7) });
     }
   }
-  // Piedras en la ladera, medio enterradas
+  // Stones on the slope, half buried
   for (let i = 0; i < 420 * density; i++) {
     const x = rnd.range(WORLD.minX + 5, WORLD.maxX - 5);
     const z = rnd.range(WORLD.minZ + 5, WORLD.maxZ - 5);
@@ -100,7 +100,7 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
   const geometries = Array.from({ length: variants }, (_, i) => rockGeometry(i * 13 + 1));
   const lava = createLavaTexture(textureSize / 2);
   const material = lavaMaterial(lava, 2.6, 0.22);
-  // Los callaos están rodados: casi sin relieve
+  // The boulders are rounded: almost no relief
   const smooth = lavaMaterial(lava, 1.1, 0.02);
   const groups: RockInstance[][] = Array.from({ length: variants }, () => []);
   placed.forEach((r, i) => groups[i % variants].push(r));
@@ -118,7 +118,7 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
     const mesh = new THREE.InstancedMesh(geometries[gi], rocks === pebbles ? smooth : material, rocks.length);
     rocks.forEach((r, i) => {
       const ground = field.sample(r.x, r.z);
-      // Se entierran un poco para que asienten
+      // They are sunk a little so they settle
       const y = r.top === undefined ? ground - r.scale * 0.2 : r.top - r.scale * r.flat * 0.62;
       e.set(rnd.range(-0.25, 0.25), rnd.range(0, Math.PI * 2), rnd.range(-0.25, 0.25));
       q.setFromEuler(e);
@@ -128,7 +128,7 @@ export function buildRocks(field: Heightfield, density: number, textureSize: num
       tint.copy(base).multiplyScalar(rnd.range(0.65, 1.2));
       if (ground > 3) tint.lerp(new THREE.Color(PALETTE.earthDark), 0.35);
       mesh.setColorAt(i, tint);
-      // El mar tiene que saber que aquí hay piedra para romper en espuma
+      // The sea has to know there is stone here to break into foam
       if (s > 0.3 && y + s * r.flat * 0.6 > -1.5) field.splatRock(r.x, r.z, s * 1.15, y + s * r.flat * 0.62);
     });
     mesh.castShadow = true;

@@ -1,11 +1,11 @@
 /*
- * Galería (CV-04): las fotos vienen del álbum público «chovito» de la biblioteca de dgonmej-api. Antes de
- * compilar se descargan sus variantes (AVIF y WebP en varios anchos, ya optimizadas) a public/photos/ y sus
- * datos a src/data/photos.json, las dos cosas fuera de git. Así se sirven desde el propio dominio (la CSP solo
- * deja imágenes de aquí) y la web sigue siendo estática.
+ * Gallery (CV-04): the photos come from the public «chovito» album in the dgonmej-api library. Before
+ * building, their variants (AVIF and WebP in several widths, already optimised) are downloaded to public/photos/ and their
+ * data to src/data/photos.json, both outside git. That way they are served from our own domain (the CSP only
+ * allows images from here) and the site stays static.
  *
- * Si la API no responde, se compila sin fotos, salvo con PHOTOS_REQUIRED=1 (el despliegue): ahí falla
- * antes de publicar una galería vacía por error.
+ * If the API does not respond, it builds without photos, except with PHOTOS_REQUIRED=1 (the deploy): then it fails
+ * before publishing an empty gallery by mistake.
  */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,20 +16,20 @@ const FILES = new URL('../public/photos/', import.meta.url).pathname;
 const DATA = new URL('../src/data/', import.meta.url).pathname;
 const required = process.env.PHOTOS_REQUIRED === '1';
 const VARIANT = /^\/api\/photos\/([a-f0-9]{24}-\d{2,4}\.(avif|webp))$/;
-/** Las variantes pesan menos de 300 KB; con margen */
+/** Variants weigh less than 300 KB; with some margin */
 const MAX_BYTES = 2 * 1024 * 1024;
 const POSITION = /^\d{1,3}% \d{1,3}%$/;
-/** Fotos que se descargan a la vez */
+/** Photos downloaded at the same time */
 const PARALLEL = 8;
 
-/** Cabecera de cada formato: «RIFF....WEBP» y la caja «ftyp» con la marca avif */
+/** Header of each format: «RIFF....WEBP» and the «ftyp» box with the avif brand */
 const looksLike = (buf, format) =>
   format === 'webp'
     ? buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP'
     : buf.subarray(4, 8).toString('latin1') === 'ftyp' && /avi[fs]/.test(buf.subarray(8, 32).toString('latin1'));
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
-/** Enlace a la fuente: solo https, sin usuario ni contraseña y de un tamaño razonable; si no, ninguno */
+/** Link to the source: https only, no user or password and of a reasonable length; otherwise, none */
 const link = (v) => {
   if (typeof v !== 'string' || v.length > 255) return '';
   try {
@@ -45,14 +45,14 @@ const size = (v) => {
   return n;
 };
 
-/** Descarga una variante y devuelve su ruta en la web; solo de la propia API y con un nombre conocido */
+/** Downloads a variant and returns its path on the site; only from our own API and with a known name */
 async function download(path) {
   const match = VARIANT.exec(path);
   if (!match) throw new Error(`Variante con una ruta inesperada: ${path}`);
   const [, name, format] = match;
   const file = join(FILES, name);
   if (existsSync(file)) throw new Error(`Variante repetida: ${name}`);
-  // Sin seguir redirecciones: solo lo que sirve la propia API
+  // Without following redirects: only what our own API serves
   const res = await fetch(new URL(path, API), { redirect: 'error' });
   if (!res.ok) throw new Error(`No se pudo descargar ${name}: ${res.status}`);
   if (res.headers.get('content-type') !== `image/${format}`) throw new Error(`${name} no es una imagen ${format}`);
@@ -67,13 +67,13 @@ async function fromLibrary() {
   const res = await fetch(`${API}/api/public/albums/${ALBUM}`);
   if (!res.ok) throw new Error(`No se pudo leer el álbum «${ALBUM}»: ${res.status}`);
   const album = await res.json();
-  /** Una foto con sus variantes descargadas */
+  /** A photo with its variants downloaded */
   const fetchPhoto = async (p) => {
     const variantes = [];
     if (!/^[a-f0-9]{24}$/.test(p.id)) throw new Error(`Id de foto no válido: ${p.id}`);
     for (const v of p.variants) variantes.push({ ancho: size(v.width), avif: await download(v.avif), webp: await download(v.webp) });
     if (!variantes.length) throw new Error(`La foto ${p.id} no tiene variantes`);
-    // Solo lo que usa la página, con su forma comprobada (el encuadre va en un atributo style)
+    // Only what the page uses, with its shape checked (the crop goes in a style attribute)
     return {
       id: p.id,
       titulo: text(p.title, 160),
@@ -87,7 +87,7 @@ async function fromLibrary() {
       variantes,
     };
   };
-  // Varias fotos a la vez (cientos de archivos uno a uno tardan minutos), sin perder el orden del álbum
+  // Several photos at once (hundreds of files one by one take minutes), keeping the album order
   const photos = new Array(album.photos.length);
   let next = 0;
   const worker = async () => {

@@ -1,4 +1,4 @@
-/* Tipos del módulo compilado chovito-3d.js (los mismos que exporta src/reconstruction/index.ts) */
+/* Types of the built module chovito-3d.js (the same ones src/reconstruction/index.ts exports) */
 export type ViewName = 'aerial' | 'coast' | 'houses' | 'sea';
 export type QualityLevel = 'high' | 'medium' | 'low';
 

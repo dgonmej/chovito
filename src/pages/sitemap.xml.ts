@@ -1,4 +1,4 @@
-/* El mapa de la web para los buscadores */
+/* The site map for search engines */
 import { nav, site } from '../lib/site.ts';
 
 export function GET() {

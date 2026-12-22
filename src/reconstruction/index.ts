@@ -1,13 +1,13 @@
 /*
- * Reconstrucción 3D de Cho Vito: módulo independiente.
+ * 3D reconstruction of Cho Vito: standalone module.
  *
  *   import { mountChoVito } from './reconstruction/index.ts';
  *   const scene = mountChoVito(document.querySelector('#chovito-3d'));
- *   await scene.ready;      // true si se ha podido dibujar
+ *   await scene.ready;      // true if it could be drawn
  *   scene.setView('sea');   // 'aerial' | 'coast' | 'houses' | 'sea'
- *   scene.dispose();        // al desmontar: libera la GPU y quita todo del DOM
+ *   scene.dispose();        // on unmount: frees the GPU and removes everything from the DOM
  *
- * Se dibuja dentro de un Shadow DOM, ocupa el tamaño de su contenedor y no toca los estilos de la página.
+ * It is drawn inside a Shadow DOM, fills its container and does not touch the page styles.
  */
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -45,14 +45,14 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   const step = (label: string) => progress(++done / steps, label);
   await progress(0.04, 'Preparando el relieve');
 
-  /* Motor */
+  /* Engine */
   const r = new THREE.WebGLRenderer({ canvas, antialias: q.antialias, alpha: true, powerPreference: 'high-performance' });
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.ACESFilmicToneMapping;
   r.toneMappingExposure = 0.6;
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFShadowMap;
-  // Nada de lo que da sombra se mueve: se calcula una vez
+  // Nothing that casts shadows moves: it is computed once
   r.shadowMap.autoUpdate = false;
   r.shadowMap.needsUpdate = true;
   onDispose(() => {
@@ -65,7 +65,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 900);
   onDispose(() => disposeScene(scene));
 
-  /* Sol y luz del cielo. El cielo no se ve: la escena es un bloque sobre el papel de la página */
+  /* Sun and sky light. The sky is not visible: the scene is a block on the page paper */
   const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 43), THREE.MathUtils.degToRad(70));
   const envScene = new THREE.Scene();
   const envSky = new Sky();
@@ -98,7 +98,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
   scene.add(sun, sun.target);
   await step('Dibujando la costa');
 
-  /* Terreno, rocas, casas, vegetación y mar */
+  /* Terrain, rocks, houses, vegetation and sea */
   const field = new Heightfield(q.terrainCell);
   scene.add(buildTerrain(field, q.textureSize));
   await step('Colocando las rocas');
@@ -128,7 +128,7 @@ async function build({ canvas, progress, onDispose }: StageContext, options: Cho
       buoy.update(seconds);
     },
     maxPixelRatio: q.maxPixelRatio,
-    // Las sombras y la luz del cielo se dibujan una sola vez
+    // Shadows and sky light are drawn only once
     onContextRestored: () => {
       lightFromSky();
       r.shadowMap.needsUpdate = true;

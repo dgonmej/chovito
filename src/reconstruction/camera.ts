@@ -1,7 +1,7 @@
 /*
- * Navegación: OrbitControls (girar 360°, acercar con la rueda o pellizcando, desplazar con el botón derecho o con
- * dos dedos), límites para no perder el poblado ni meterse bajo tierra, teclado y vistas predefinidas con un
- * desplazamiento suave de la cámara.
+ * Navigation: OrbitControls (rotate 360°, zoom with the wheel or by pinching, pan with the right button or with
+ * two fingers), limits so as not to lose the village or go underground, keyboard and preset views with a
+ * smooth camera move.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -10,10 +10,10 @@ import { clamp } from './noise.ts';
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
 
-/** Las vistas y los límites de cada escena */
+/** The views and limits of each scene */
 export interface CameraSetup {
   views: Record<ViewName, ViewSpec>;
-  /** Lo que tiene que caber en las vistas con `fit` */
+  /** What has to fit in the views with `fit` */
   frame: { min: readonly [number, number, number]; max: readonly [number, number, number] };
   bounds: {
     target: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
@@ -26,10 +26,10 @@ export interface CameraSetup {
 export class CameraRig {
   readonly controls: OrbitControls;
   private flight: { from: THREE.Vector3; fromTarget: THREE.Vector3; to: THREE.Vector3; toTarget: THREE.Vector3; start: number; duration: number; arc: number } | null = null;
-  /** La vista elegida, hasta que el visitante se mueve */
+  /** The chosen view, until the visitor moves */
   private current: ViewName | null = null;
   private aspect = 0;
-  /** Para avisar del cambio de vista activa (null cuando el visitante se mueve por su cuenta) */
+  /** To report the change of active view (null when the visitor moves on their own) */
   onViewChange: (view: ViewName | null) => void = () => {};
 
   constructor(
@@ -43,7 +43,7 @@ export class CameraRig {
     const c = new OrbitControls(camera, element);
     c.enableDamping = true;
     c.dampingFactor = 0.08;
-    c.screenSpacePanning = false; // desplazar a ras del suelo, como sobre un mapa
+    c.screenSpacePanning = false; // pan along the ground, as over a map
     c.minDistance = bounds.minDistance;
     c.maxDistance = bounds.maxDistance;
     c.maxPolarAngle = bounds.maxPolarAngle;
@@ -71,23 +71,23 @@ export class CameraRig {
     this.travel(to, toTarget, clamp(900 + distance * 3, 1100, 2600), 0.18, instant);
   }
 
-  /** Vuela a un lugar señalado */
+  /** Flies to a marked place */
   visit({ go }: MarkerSpec) {
     this.leaveView();
     this.travel(new THREE.Vector3(...go.position), new THREE.Vector3(...go.target), 1400, 0.05);
   }
 
-  /** Acerca (menos de 1) o aleja (más de 1) la cámara */
+  /** Moves the camera closer (less than 1) or further (more than 1) */
   zoom(factor: number) {
     this.leaveView();
-    // Si ya se estaba moviendo, se suma a donde iba: así se puede pulsar varias veces seguidas
+    // If it was already moving, it adds to where it was going: that way it can be pressed several times in a row
     const target = (this.flight?.toTarget ?? this.controls.target).clone();
     const offset = (this.flight?.to ?? this.camera.position).clone().sub(target);
     offset.setLength(clamp(offset.length() * factor, this.setup.bounds.minDistance, this.setup.bounds.maxDistance));
     this.travel(offset.add(target), target, 320, 0);
   }
 
-  /** Al cambiar la forma de la pantalla, la vista elegida se vuelve a encuadrar */
+  /** When the screen shape changes, the chosen view is framed again */
   resize() {
     if (Math.abs(this.camera.aspect - this.aspect) < 0.001) return;
     this.aspect = this.camera.aspect;
@@ -99,13 +99,13 @@ export class CameraRig {
     this.onViewChange(null);
   }
 
-  /** Busca la distancia más corta desde la que cabe todo, dejando sitio a los botones */
+  /** Finds the shortest distance from which everything fits, leaving room for the buttons */
   private fit(position: THREE.Vector3, target: THREE.Vector3) {
     const { min, max } = this.setup.frame;
     const direction = position.clone().sub(target).normalize();
     const probe = this.camera.clone();
     const corner = new THREE.Vector3();
-    // Abajo están los botones de las vistas, que miden lo mismo en cualquier pantalla
+    // The view buttons are at the bottom, and they measure the same on any screen
     const floor = -1 + (2 * 76) / Math.max(this.controls.domElement!.clientHeight, 300);
     const fits = (distance: number) => {
       probe.position.copy(target).addScaledVector(direction, distance);
@@ -129,7 +129,7 @@ export class CameraRig {
     position.copy(target).addScaledVector(direction, far);
   }
 
-  /** Lleva la cámara a un sitio; `arc` es cuánto se levanta por el camino */
+  /** Takes the camera to a spot; `arc` is how much it rises on the way */
   private travel(to: THREE.Vector3, toTarget: THREE.Vector3, duration: number, arc: number, instant = false) {
     if (instant || this.reducedMotion()) {
       this.flight = null;
@@ -149,9 +149,9 @@ export class CameraRig {
     };
   }
 
-  /** Giro y acercamiento con el teclado */
+  /** Rotation and zoom with the keyboard */
   handleKey(event: KeyboardEvent) {
-    // Con estas teclas son atajos del navegador: ampliar la página, volver atrás…
+    // With these keys they are browser shortcuts: zoom the page, go back…
     if (event.ctrlKey || event.metaKey || event.altKey) return false;
     const offset = this.camera.position.clone().sub(this.controls.target);
     const spherical = new THREE.Spherical().setFromVector3(offset);
@@ -172,7 +172,7 @@ export class CameraRig {
     return true;
   }
 
-  /** Avanza un fotograma. Devuelve true si la cámara se ha movido */
+  /** Advances one frame. Returns true if the camera has moved */
   update(now: number) {
     const before = this.camera.position.clone();
     const beforeTarget = this.controls.target.clone();
@@ -182,7 +182,7 @@ export class CameraRig {
       const k = ease(t);
       this.controls.target.lerpVectors(f.fromTarget, f.toTarget, k);
       const p = new THREE.Vector3().lerpVectors(f.from, f.to, k);
-      // Un pequeño arco hacia arriba en los vuelos largos, para no atravesar las casas
+      // A small upward arc on long flights, so as not to pass through the houses
       p.y += Math.sin(Math.PI * k) * Math.min(60, f.from.distanceTo(f.to) * f.arc);
       this.camera.position.copy(p);
       if (t >= 1) this.flight = null;
@@ -192,7 +192,7 @@ export class CameraRig {
     return before.distanceToSquared(this.camera.position) > 1e-8 || beforeTarget.distanceToSquared(this.controls.target) > 1e-8 || this.flight !== null;
   }
 
-  /** ¿Se ve este punto desde la cámara, sin una loma por medio? */
+  /** Is this point visible from the camera, with no hill in between? */
   sees(point: THREE.Vector3) {
     const from = this.camera.position;
     for (let i = 1; i < 30; i++) {
@@ -206,7 +206,7 @@ export class CameraRig {
     return this.flight !== null;
   }
 
-  /** El punto de mira no sale de la zona del poblado y la cámara no baja del suelo ni del agua */
+  /** The target does not leave the village area and the camera does not go below the ground or the water */
   private applyLimits() {
     const t = this.controls.target;
     const b = this.setup.bounds.target;

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Comprueba que package-lock.json sirve para instalar en Linux (como en GitHub Actions y en el servidor).
-# npm en macOS a veces deja fuera del lock las dependencias opcionales de Linux al añadir o actualizar
-# paquetes, y entonces «npm ci» falla en Linux. Si pasa: rm -rf node_modules package-lock.json && npm install
-#   npm run check-lock         (necesita Docker; lo lanza solo el hook .githooks/pre-push)
+# Checks that package-lock.json can install on Linux (as in GitHub Actions and on the server).
+# npm on macOS sometimes leaves Linux optional dependencies out of the lock when adding or updating
+# packages, and then «npm ci» fails on Linux. If that happens: rm -rf node_modules package-lock.json && npm install
+#   npm run check-lock         (needs Docker; only the .githooks/pre-push hook runs it)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 if ! docker info >/dev/null 2>&1; then
   echo "check-lock: Docker no está en marcha; no se ha podido comprobar el package-lock.json en Linux." >&2
   exit 0
 fi
-# Solo los package.json y el lock tal como están en el último commit
+# Only the package.json files and the lock as they are in the last commit
 archivos=$(git ls-files | grep -E '(^|/)package(-lock)?\.json$')
 if git archive HEAD -- $archivos | docker run --rm -i node:24-alpine sh -c 'mkdir /w && cd /w && tar -x && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error >/dev/null'; then
   echo "check-lock: el package-lock.json instala bien en Linux."

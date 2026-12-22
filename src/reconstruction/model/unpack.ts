@@ -1,20 +1,20 @@
 /*
- * Abre la geometría que empaqueta scripts/scale-model.mjs: gzip, planos de bytes y diferencias con el valor anterior.
- * Sin WebAssembly ni blob:, que la Content-Security-Policy de la web no permite.
+ * Opens the geometry packed by scripts/scale-model.mjs: gzip, byte planes and deltas with the previous value.
+ * Without WebAssembly or blob:, which the site's Content-Security-Policy does not allow.
  */
 export interface ModelPart {
   positions: Int16Array<ArrayBuffer>;
   uvs: Uint16Array<ArrayBuffer>;
   indices: Uint32Array<ArrayBuffer>;
-  /** Solo en la tierra */
+  /** Only on the land */
   normals?: Int8Array<ArrayBuffer>;
-  /** Solo en el mar: 0 en la orilla, 255 mar adentro */
+  /** Only on the sea: 0 at the shore, 255 out at sea */
   mask?: Uint8Array<ArrayBuffer>;
 }
 
 export async function unpackModel(response: Response): Promise<{ land: ModelPart; sea: ModelPart }> {
   const packed = new Uint8Array(await response.arrayBuffer());
-  // Algún servidor puede haberlo descomprimido ya por el camino
+  // Some server may have already decompressed it on the way
   const zipped = packed[0] === 0x1f && packed[1] === 0x8b;
   const raw = zipped ? await new Response(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : packed.buffer;
   const [landVertices, landIndices, seaVertices, seaIndices] = new Uint32Array(raw, 0, 4);
@@ -25,7 +25,7 @@ export async function unpackModel(response: Response): Promise<{ land: ModelPart
     return bytes;
   };
 
-  /** Deshace las diferencias de un canal y lo deja en su sitio de un array entrelazado */
+  /** Undoes the deltas of a channel and puts it in its place in an interleaved array */
   const channel = (out: Int16Array | Uint16Array | Int8Array | Uint8Array, count: number, size: number, index: number) => {
     const low = plane(count);
     const high = out.BYTES_PER_ELEMENT === 2 ? plane(count) : null;
@@ -33,7 +33,7 @@ export async function unpackModel(response: Response): Promise<{ land: ModelPart
     for (let i = 0; i < count; i++) {
       const code = low[i] | ((high ? high[i] : 0) << 8);
       value += (code >> 1) ^ -(code & 1);
-      // El array recorta solo a su número de bits
+      // The array truncates to its own number of bits
       out[i * size + index] = value;
     }
   };

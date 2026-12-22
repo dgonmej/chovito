@@ -1,11 +1,11 @@
 /*
- * Lo publicado sobre Cho Vito que usa esta web. Se enlaza, no se copia. «kind» separa la información de la
- * opinión y de los textos de parte, para que quien lee sepa qué está leyendo.
+ * What has been published about Cho Vito that this site uses. It is linked, not copied. «kind» separates information from
+ * opinion and from partisan texts, so readers know what they are reading.
  */
 export interface Source {
   title: string;
   outlet: string;
-  /** Fecha de publicación (AAAA-MM-DD) */
+  /** Publication date (YYYY-MM-DD) */
   date: string;
   url: string;
   kind: 'noticia' | 'opinión' | 'asociación' | 'diario de sesiones';
@@ -138,7 +138,7 @@ export const sources = {
 
 export type SourceId = keyof typeof sources;
 
-/** Las fuentes de más antigua a más reciente */
+/** The sources from oldest to newest */
 export const sourceList = (Object.entries(sources) as [SourceId, Source][]).sort(([, a], [, b]) => a.date.localeCompare(b.date));
 
 const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];

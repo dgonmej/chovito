@@ -1,19 +1,19 @@
 /*
- * Niveles de calidad y resolución adaptativa. En móviles y equipos modestos se reduce el detalle del terreno, las
- * sombras y el número de plantas y rocas; mientras se navega, la resolución baja si los fotogramas se alargan y
- * vuelve a subir cuando hay margen.
+ * Quality levels and adaptive resolution. On phones and modest machines the terrain detail, the
+ * shadows and the number of plants and rocks are reduced; while navigating, the resolution drops if frames take longer and
+ * goes back up when there is headroom.
  */
 export type QualityLevel = 'high' | 'medium' | 'low';
 
 export interface QualitySettings {
   level: QualityLevel;
-  /** Metros entre vértices del terreno */
+  /** Metres between terrain vertices */
   terrainCell: number;
   oceanSegments: number;
-  /** 0 a 1: rizos finos del agua */
+  /** 0 to 1: fine water ripples */
   waterDetail: number;
   shadowMapSize: number;
-  /** Multiplica el número de rocas y plantas */
+  /** Multiplies the number of rocks and plants */
   density: number;
   textureSize: number;
   maxPixelRatio: number;
@@ -27,7 +27,7 @@ const PRESETS: Record<QualityLevel, QualitySettings> = {
   low: { level: 'low', terrainCell: 0.8, oceanSegments: 120, waterDetail: 0.6, shadowMapSize: 1024, density: 0.45, textureSize: 256, maxPixelRatio: 1.25, antialias: false, gulls: 3 },
 };
 
-/** Estima el nivel según el dispositivo: pantalla táctil y pequeña, pocos núcleos o poca memoria */
+/** Estimates the level from the device: small touch screen, few cores or little memory */
 export function detectQuality(): QualityLevel {
   const nav = navigator as Navigator & { deviceMemory?: number };
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -44,25 +44,25 @@ export function qualitySettings(level: QualityLevel | 'auto'): QualitySettings {
 }
 
 /**
- * Ajusta la escala de render según el tiempo de los fotogramas (media móvil).
- * Devuelve el nuevo factor cuando cambia; null si se queda igual.
+ * Adjusts the render scale from the frame times (moving average).
+ * Returns the new factor when it changes; null if it stays the same.
  */
 export class AdaptiveResolution {
   private avg = 16;
   private sinceChange = 0;
   private slowFrames = 0;
-  /** Lo más que se ha visto que aguanta: baja si al subir vuelve a ir lento, para no estar cambiando */
+  /** The most it has been seen to handle: drops if it is slow again after going up, so it does not keep switching */
   private ceiling = 1;
   private raised = false;
   scale = 1;
-  /** Ni con la resolución mínima llega: es mejor no animar nada */
+  /** Not even the minimum resolution is enough: better not to animate anything */
   overwhelmed = false;
 
-  /** `floor` es solo para equipos que no pueden ni con `min`, como los que dibujan sin tarjeta gráfica */
+  /** `floor` is only for machines that cannot even handle `min`, like those drawing without a graphics card */
   constructor(private readonly min = 0.55, private readonly floor = 0.35) {}
 
   sample(frameMs: number): number | null {
-    // Un salto grande suelto (pestaña en segundo plano) no cuenta; dos seguidos, sí: el equipo no puede
+    // A single big jump (tab in the background) does not count; two in a row do: the machine cannot cope
     if (frameMs > 250) {
       if (++this.slowFrames < 2) return null;
       this.slowFrames = 0;
@@ -81,11 +81,11 @@ export class AdaptiveResolution {
     let next = this.scale;
     if (this.avg > 24) {
       next = Math.min(this.scale, Math.max(this.min, this.scale * 0.85));
-      // Solo si va lento justo después de subir: un tirón suelto, más tarde, no baja el tope
+      // Only if it is slow right after going up: a single hiccup, later on, does not lower the cap
       if (this.raised && this.sinceChange < 8000) this.ceiling = next;
       this.raised = false;
     } else if (this.avg < 18 && this.sinceChange > 4000 && this.scale < this.ceiling) {
-      // A 60 Hz un fotograma nunca baja de 16,7 ms: eso ya es ir sobrado
+      // At 60 Hz a frame never goes below 16.7 ms: that already means plenty of headroom
       next = Math.min(this.ceiling, this.scale * 1.15);
       this.raised = true;
     }

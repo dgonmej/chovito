@@ -1,7 +1,7 @@
 /*
- * Interfaz de la escena, dentro de un Shadow DOM: no hereda ni toca los estilos de la web que la acoge.
- * Toma los colores y letras de la web de Cho Vito si existen (--paper, --ink, --sea, --rule, --font-serif,
- * --font-sans) y, si no, usa los mismos valores por defecto. Papel, tinta y gris de mar, esquinas rectas, sin sombras.
+ * Scene interface, inside a Shadow DOM: it neither inherits nor touches the styles of the host site.
+ * It takes the colours and fonts of the Cho Vito site if they exist (--paper, --ink, --sea, --rule, --font-serif,
+ * --font-sans) and, if not, uses the same default values. Paper, ink and sea grey, square corners, no shadows.
  */
 import type { MarkerSpec, ViewName, ViewSpec } from './layout.ts';
 
@@ -40,12 +40,12 @@ const css = /* css */ `
     }
   }
 
-  /* Escena sin cielo: se ve el papel de la página */
+  /* Scene without sky: the page paper shows */
   :host([data-paper]) {
     background: var(--cv-paper);
   }
 
-  /* Pantalla completa sin la API nativa (iPhone): ocupa la ventana */
+  /* Full screen without the native API (iPhone): it fills the window */
   :host([data-expanded]) {
     position: fixed;
     inset: 0;
@@ -83,7 +83,7 @@ const css = /* css */ `
     outline-offset: -4px;
   }
 
-  /* Superficie de los controles: papel, casi opaco, con filo fino */
+  /* Surface of the controls: paper, almost opaque, with a thin edge */
   .panel {
     background: var(--cv-paper);
     border: 1px solid var(--cv-rule);
@@ -174,7 +174,7 @@ const css = /* css */ `
     stroke-linejoin: round;
   }
 
-  /* Señales: el punto toca el lugar y la etiqueta queda encima */
+  /* Markers: the dot touches the place and the label sits above */
   .marker {
     position: absolute;
     top: 0;
@@ -194,7 +194,7 @@ const css = /* css */ `
     background: transparent;
   }
 
-  /* El desplazamiento va en transform: al pulsar no se escala */
+  /* The offset goes in transform: pressing does not scale it */
   .marker:active {
     transform: var(--at);
   }
@@ -275,7 +275,7 @@ const css = /* css */ `
     color: var(--cv-muted);
   }
 
-  /* Sin 3D: una imagen de la escena, con el aviso debajo */
+  /* No 3D: an image of the scene, with the notice below */
   .veil img {
     max-width: 100%;
     max-height: min(60cqh, 30rem);
@@ -307,7 +307,7 @@ const css = /* css */ `
     white-space: nowrap;
   }
 
-  /* Contenedor estrecho: las cuatro vistas ocupan el ancho y sus nombres pueden partirse en dos líneas */
+  /* Narrow container: the four views take the width and their names may break into two lines */
   @container (max-width: 559px) {
     .views {
       left: var(--cv-gap);
@@ -352,7 +352,7 @@ const icons = {
 export interface UiHandlers {
   onView: (view: ViewName) => void;
   onReset: () => void;
-  /** Menos de 1 acerca; más de 1 aleja */
+  /** Less than 1 zooms in; more than 1 zooms out */
   onZoom: (factor: number) => void;
   onMarker: (marker: MarkerSpec) => void;
   onWater: () => void;
@@ -360,12 +360,12 @@ export interface UiHandlers {
 }
 
 export interface UiTexts {
-  /** Nombre de la escena para los lectores de pantalla */
+  /** Scene name for screen readers */
   region: string;
   loading: string;
 }
 
-/** Imagen que se enseña si no se puede dibujar la escena */
+/** Image shown if the scene cannot be drawn */
 export interface Poster {
   src: string;
   alt: string;
@@ -467,7 +467,7 @@ export function createUi(shadow: ShadowRoot, options: { controls: boolean; touch
       for (const { marker, button } of markers)
         button.addEventListener('click', () => {
           handlers.onMarker(marker);
-          // La señal desaparece al acercarse: el foco pasa a la escena para no perderse
+          // The marker disappears when zooming in: focus moves to the scene so it is not lost
           canvas.focus({ preventScroll: true });
         });
       reset.addEventListener('click', handlers.onReset);
@@ -502,8 +502,8 @@ export function createUi(shadow: ShadowRoot, options: { controls: boolean; touch
       for (const [name, button] of viewButtons) button.setAttribute('aria-pressed', String(name === view));
     },
     /**
-     * Coloca las señales. `project` da el punto en píxeles, o null si no se ve. Se esconden las que se salen, tapan los
-     * botones o pisan a otra anterior
+     * Places the markers. `project` gives the point in pixels, or null if it is not visible. Those that go off screen, cover the
+     * buttons or overlap an earlier one are hidden
      */
     placeMarkers(project: (marker: MarkerSpec) => { x: number; y: number } | null) {
       if (!markers.length || !options.controls) return;

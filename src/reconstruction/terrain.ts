@@ -1,7 +1,7 @@
 /*
- * El terreno. La base es el relieve real del IGN (relief.ts); encima se tallan la orilla (callaos, roca o muro), las
- * explanadas, los caminos y el suelo de cada casa. Sale una malla de alturas que usan las casas, las rocas, la
- * vegetación y el mar (para saber dónde rompe la espuma). Se recorta en un bloque, con sus cantos a la vista.
+ * The terrain. The base is the real IGN relief (relief.ts); on top of it the shore (boulders, rock or wall), the
+ * esplanades, the paths and the ground of each house are carved. The result is a height mesh used by the houses, the rocks, the
+ * vegetation and the sea (to know where the foam breaks). It is cut into a block, with its edges exposed.
  */
 import * as THREE from 'three';
 import { clamp, fbm, lerp, smoothstep } from './noise.ts';
@@ -14,7 +14,7 @@ import { NEAR_RELIEF, type Relief } from './relief.ts';
 import { groundMaterial, lavaMaterial, wornMaterial } from './surface.ts';
 import { createEarthTexture, createLavaTexture, createPebbleTexture, createWearTexture } from './textures.ts';
 
-/** Lectura suavizada de un relieve guardado */
+/** Smoothed reading of a stored relief */
 function reliefSampler(relief: Relief) {
   const bytes = Uint8Array.from(atob(relief.data), (c) => c.charCodeAt(0));
   const at = (i: number, j: number) => bytes[clamp(j, 0, relief.rows - 1) * relief.cols + clamp(i, 0, relief.cols - 1)] * relief.unit;
@@ -48,25 +48,25 @@ function area(points: PadSpec['poly'], margin: number): Area {
 
 const inArea = (a: Area, x: number, z: number) => x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ;
 
-/** Distancia a la orilla (positiva en tierra) y su tipo en el punto más cercano */
+/** Distance to the shore (positive on land) and its type at the nearest point */
 export function shoreAt(x: number, z: number) {
   const hit = lineDistance(x, z, COAST);
   return { d: insidePolygon(x, z, LAND) ? hit.dist : -hit.dist, kind: COAST_KIND[hit.segment] };
 }
 
-/** Aristas de lava: crestas de ruido a dos escalas, centradas en 0 */
+/** Lava ridges: noise crests at two scales, centred on 0 */
 const crags = (x: number, z: number) => 0.5 - Math.abs(fbm(x * 0.42 + 5, z * 0.42, 2)) * 1.8 + (0.35 - Math.abs(fbm(x * 1.1, z * 1.1 + 9, 2))) * 0.6;
 
-/** Altura natural, antes de explanadas, caminos y casas */
+/** Natural height, before esplanades, paths and houses */
 function baseHeight(x: number, z: number) {
   const { d, kind } = shoreAt(x, z);
   if (d < 0) {
-    // Fondo marino: cae rápido junto a la roca y más suave frente a las playas
+    // Seabed: drops fast next to the rock and more gently off the beaches
     const rocky = kind === 'beach' ? 0.25 : 1;
     const slope = kind === 'beach' ? 0.16 : kind === 'wall' ? 0.45 : 0.32;
     return Math.max(WORLD.bottom + 1.5, -0.35 + d * slope - Math.max(0, -d - 20) * 0.12 + fbm(x * 0.12, z * 0.12, 3) * 1.5 * rocky * smoothstep(0, -6, d));
   }
-  // El relieve entra poco a poco: en la misma orilla manda la forma de la costa
+  // The relief comes in gradually: right at the shore the shape of the coast rules
   const inland = smoothstep(0, 9, d);
   const relief = nearRelief(x, z) * inland - 0.6 * (1 - inland);
   if (kind === 'beach') return Math.max(lerp(-0.35, 2.5, smoothstep(-1, 13, d)) + fbm(x * 0.3, z * 0.3, 2) * 0.12, relief);
@@ -78,7 +78,7 @@ function baseHeight(x: number, z: number) {
 export interface PathLine {
   spec: PathSpec;
   line: Vec2[];
-  /** Cotas a intervalos regulares */
+  /** Heights at regular intervals */
   levels: number[];
   length: number;
 }
@@ -87,11 +87,11 @@ export class Heightfield {
   readonly cols: number;
   readonly rows: number;
   readonly heights: Float32Array;
-  /** Alturas para la espuma del mar: el terreno más las rocas sueltas de la orilla */
+  /** Heights for the sea foam: the terrain plus the loose rocks on the shore */
   readonly shoreHeights: Float32Array;
   readonly cell: number;
   readonly paths: PathLine[];
-  /** Cuánto manda lo construido en cada punto (1 = suelo hecho a mano, que no se toca) */
+  /** How much the built ground rules at each point (1 = hand-made ground, left untouched) */
   private readonly built: Float32Array;
 
   constructor(cell: number) {
@@ -108,9 +108,9 @@ export class Heightfield {
       if (pad.rise) this.mound(pad, pad.rise);
       else this.level(area(pad.poly, pad.soft), pad.level, pad.soft);
     }
-    // El suelo de las casas, de la más baja a la más alta para que mande la de arriba en las medianeras
+    // The ground of the houses, from lowest to highest so the upper one wins at the party walls
     for (const house of [...HOUSES].sort((a, b) => a.base - b.base)) this.level(area(house.plan, 0.45), house.base, 0.45);
-    // Los caminos con rasante propia pasan pegados a las casas: se repasan para que el suelo no los tape
+    // The paths with their own grade run close to the houses: they are gone over again so the ground does not cover them
     for (const path of this.paths) if (path.spec.grade) this.flattenPath(path, 0.5);
     for (const stair of STAIRS) if (stair.carve) this.carve(stair);
     this.smoothSeabed();
@@ -134,7 +134,7 @@ export class Heightfield {
     return ((z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * (this.rows - 1);
   }
 
-  /** Recorre los vértices de un rectángulo */
+  /** Walks the vertices of a rectangle */
   private each(a: Pick<Area, 'minX' | 'maxX' | 'minZ' | 'maxZ'>, visit: (k: number, x: number, z: number) => void) {
     const i0 = Math.max(0, Math.floor(this.col(a.minX)));
     const i1 = Math.min(this.cols - 1, Math.ceil(this.col(a.maxX)));
@@ -143,7 +143,7 @@ export class Heightfield {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * this.cols + i, this.x(i), this.z(j));
   }
 
-  /** Altura interpolada en cualquier punto */
+  /** Interpolated height at any point */
   sample(x: number, z: number) {
     const fi = clamp(this.col(x), 0, this.cols - 1.001);
     const fj = clamp(this.row(z), 0, this.rows - 1.001);
@@ -154,13 +154,13 @@ export class Heightfield {
     return lerp(lerp(h[k], h[k + 1], fi - i), lerp(h[k + this.cols], h[k + this.cols + 1], fi - i), fj - j);
   }
 
-  /** Pendiente (0 plano, 1 a 45 grados) */
+  /** Slope (0 flat, 1 at 45 degrees) */
   slope(x: number, z: number) {
     const e = this.cell;
     return Math.hypot(this.sample(x + e, z) - this.sample(x - e, z), this.sample(x, z + e) - this.sample(x, z - e)) / (2 * e);
   }
 
-  /** Marca una roca en el mapa de la orilla, para que el mar rompa contra ella */
+  /** Marks a rock in the shore map, so the sea breaks against it */
   splatRock(x: number, z: number, radius: number, top: number) {
     this.each({ minX: x - radius, maxX: x + radius, minZ: z - radius, maxZ: z + radius }, (k, vx, vz) => {
       const dist = Math.hypot(vx - x, vz - z) / radius;
@@ -168,7 +168,7 @@ export class Heightfield {
     });
   }
 
-  /** Suaviza el fondo del mar: los tramos de playa y de roca caen distinto y dejarían un escalón recto en el agua */
+  /** Smooths the seabed: the beach and rock stretches drop differently and would leave a straight step in the water */
   private smoothSeabed() {
     const h = this.heights;
     const reach = Math.round(2.2 / this.cell);
@@ -189,7 +189,7 @@ export class Heightfield {
     }
   }
 
-  /** Rompe los taludes lisos en riscos, sin tocar la orilla ni lo construido */
+  /** Breaks the smooth slopes into crags, without touching the shore or what is built */
   private roughen() {
     const smooth = this.heights.slice();
     for (let j = 1; j < this.rows - 1; j++)
@@ -202,7 +202,7 @@ export class Heightfield {
       }
   }
 
-  /** Rellena con tierra en rampa, sin rebajar nunca lo que ya hay */
+  /** Fills with earth in a ramp, never lowering what is already there */
   private mound(pad: PadSpec, rise: NonNullable<PadSpec['rise']>) {
     const a = area(pad.poly, pad.soft);
     const from = toWorld(rise.from);
@@ -228,7 +228,7 @@ export class Heightfield {
     });
   }
 
-  /** Excava la ladera bajo una escalera, algo por debajo de los peldaños */
+  /** Digs the slope under a staircase, a little below the steps */
   private carve({ from, to, width, y0, y1 }: StairSpec) {
     const line = [toWorld(from), toWorld(to)];
     const length = Math.hypot(line[1].x - line[0].x, line[1].z - line[0].z);
@@ -249,7 +249,7 @@ export class Heightfield {
     const line = spec.points.map(toWorld);
     const length = line.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - line[i].x, p.z - line[i].z), 0);
     if (spec.grade) {
-      // Con la cota de cada punto basta con repartirla a intervalos cortos
+      // With the height of each point it is enough to spread it at short intervals
       const knots = line.slice(1).reduce((acc, p, i) => [...acc, acc[i] + Math.hypot(p.x - line[i].x, p.z - line[i].z)], [0]);
       const count = Math.max(2, Math.round(length / 0.25));
       const levels = Array.from({ length: count + 1 }, (_, n) => {
@@ -264,12 +264,12 @@ export class Heightfield {
       const p = pointAlong(line, (i / steps) * length);
       return Math.max(1.2, this.sample(p.x, p.z));
     });
-    // Rasante suavizada: media de los vecinos
+    // Smoothed grade: average of the neighbours
     const levels = raw.map((_, i) => {
       const near = raw.slice(Math.max(0, i - 3), i + 4);
       return near.reduce((a, b) => a + b, 0) / near.length;
     });
-    // Los extremos con cota fija tiran de los últimos metros, para no acabar en un salto
+    // The ends with a fixed height pull on the last few metres, so they do not end in a jump
     const [start, end] = spec.ends ?? [null, null];
     const pulls = [start === null ? 0 : start - levels[0], end === null ? 0 : end - levels[steps]];
     for (let i = 0; i <= steps; i++) {
@@ -315,7 +315,7 @@ function pathLevel(path: PathLine, along: number) {
   return lerp(path.levels[i], path.levels[i + 1], t - i);
 }
 
-/* ---------- Mallas ---------- */
+/* ---------- Meshes ---------- */
 
 const C = (hex: string) => new THREE.Color(hex);
 
@@ -338,7 +338,7 @@ export function buildTerrain(field: Heightfield, textureSize: number) {
   return group;
 }
 
-/** Por debajo de esta cota el mar es opaco, también en el seno de las olas */
+/** Below this height the sea is opaque, also in the trough of the waves */
 const HIDDEN_DEPTH = -3.4;
 
 function buildGround(field: Heightfield, lava: THREE.Texture, textureSize: number) {
@@ -353,7 +353,7 @@ function buildGround(field: Heightfield, lava: THREE.Texture, textureSize: numbe
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(gridIndex(cols, rows));
   geometry.computeVertexNormals();
-  // El fondo que el agua tapa del todo no se dibuja: es casi la mitad de la malla y se sombrea como el resto
+  // The bottom the water covers completely is not drawn: it is almost half the mesh and it is shaded like the rest
   const shown = geometry.index!.array;
   const visible: number[] = [];
   for (let i = 0; i < shown.length; i += 3)
@@ -370,7 +370,7 @@ function buildGround(field: Heightfield, lava: THREE.Texture, textureSize: numbe
   return mesh;
 }
 
-/** Colores del suelo (callaos, lava, tierra ocre y matorral) y qué textura lleva cada punto: lava, callaos, liso y mojado */
+/** Ground colours (boulders, lava, ochre earth and scrub) and which texture each point uses: lava, boulders, smooth and wet */
 function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
   const normals = geometry.getAttribute('normal');
   const colors = new Float32Array(field.cols * field.rows * 3);
@@ -408,9 +408,9 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
         col.lerp(c.scrub, smoothstep(0, 0.4, n2) * 0.6);
         const cliff = smoothstep(0.16, 0.36, steep + n2 * 0.05);
         rock = cliff;
-        // Arriba, la piedra de la ladera es más parda que la de la orilla
+        // Higher up, the stone on the slope is browner than that on the shore
         col.lerp(tmp.copy(c.basalt).lerp(c.dark, 0.5 * smoothstep(5, 12, h)), cliff * 0.85);
-        // La orilla: arena negra abajo y callaos más claros arriba en las playas; lava en lo demás
+        // The shore: black sand at the bottom and lighter boulders higher up on the beaches; lava elsewhere
         if (kind === 'beach') {
           const w = (1 - smoothstep(13, 17, d)) * (1 - smoothstep(3.6, 4.6, h));
           stones = w;
@@ -426,7 +426,7 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
           const w = 1 - smoothstep(0, pad.soft, polygonDistance(x, z, a.poly));
           if (w <= 0 || pad.surface === 'earth') continue;
           if (pad.surface === 'concrete') {
-            // La losa ya pone el hormigón: el suelo solo se tiñe en llano, para rellenar hasta las fachadas sin dejar dientes donde cae
+            // The slab already provides the concrete: the ground is only tinted on flat parts, to fill up to the facades without leaving teeth where it drops
             const fill = smoothstep(0.4, 0.8, w) * (1 - smoothstep(0.06, 0.2, steep));
             hard = Math.max(hard, fill);
             rock *= 1 - fill;
@@ -441,7 +441,7 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
         col.lerp(c.wet, wet * 0.7);
         const r = Math.hypot(x - parking.x, z - parking.z);
         col.lerp(c.asphalt, 1 - smoothstep(PARKING.radius - 0.6, PARKING.radius + 0.6, r));
-        // Oclusión falsa: el suelo se oscurece al pie de las casas
+        // Fake occlusion: the ground darkens at the foot of the houses
         let ao = 1;
         for (const a of houses) if (inArea(a, x, z)) ao = Math.min(ao, 0.6 + 0.4 * smoothstep(0, 1.4, polygonDistance(x, z, a.poly)));
         col.multiplyScalar(ao);
@@ -452,13 +452,13 @@ function paintGround(field: Heightfield, geometry: THREE.BufferGeometry) {
   return { colors, mix };
 }
 
-/** Lo que sale del bloque se aplasta contra su canto */
+/** What sticks out of the block is flattened against its edge */
 function clampToBlock(geometry: THREE.BufferGeometry) {
   const p = geometry.getAttribute('position');
   for (let i = 0; i < p.count; i++) p.setXYZ(i, clamp(p.getX(i), WORLD.minX, WORLD.maxX), p.getY(i), clamp(p.getZ(i), WORLD.minZ, WORLD.maxZ));
 }
 
-/** Las losas de hormigón de paseos y plazas, con su canto */
+/** The concrete slabs of promenades and squares, with their edge */
 function buildSlabs(textureSize: number) {
   const group = new THREE.Group();
   const material = wornMaterial(createWearTexture(textureSize), 'plain');
@@ -466,7 +466,7 @@ function buildSlabs(textureSize: number) {
   material.color.set(PALETTE.concrete);
   for (const pad of PADS) {
     if (pad.surface !== 'concrete') continue;
-    // Shape trabaja en XY: se dibuja con y = -z y se tumba
+    // Shape works in XY: it is drawn with y = -z and laid down
     const shape = new THREE.Shape(pad.poly.map(toWorld).map((p) => new THREE.Vector2(p.x, -p.z)));
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2);
@@ -481,10 +481,10 @@ function buildSlabs(textureSize: number) {
   return group;
 }
 
-/** Lo que baja el canto de un camino */
+/** How far the edge of a path drops */
 const SKIRT = 0.6;
 
-/** Secciones de un camino, sin sus tramos escalonados: una por metro largo y otra en inglete en cada esquina */
+/** Sections of a path, without its stepped stretches: one per long metre and a mitred one at each corner */
 function ribbonRuns({ spec, line, length }: PathLine) {
   type Section = { x: number; z: number; nx: number; nz: number; along: number };
   const runs: Section[][] = [[]];
@@ -494,7 +494,7 @@ function ribbonRuns({ spec, line, length }: PathLine) {
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     return { a, b, len, dx: (b.x - a.x) / len, dz: (b.z - a.z) / len, stepped: !!spec.flights?.includes(i) };
   });
-  // En cada esquina, la sección va en la bisectriz; `trim` es lo que la curva se come del tramo
+  // At each corner, the section goes on the bisector; `trim` is what the curve eats from the stretch
   const corners = line.map((p, i) => {
     const before = legs[i - 1];
     const after = legs[i];
@@ -529,7 +529,7 @@ function ribbonRuns({ spec, line, length }: PathLine) {
   return runs.filter((run) => run.length > 1);
 }
 
-/** Cintas de camino y carretera, apoyadas en la rasante */
+/** Ribbons of path and road, resting on the grade */
 function buildPaths(field: Heightfield) {
   const group = new THREE.Group();
   const colors = { concrete: PALETTE.concrete, dirt: PALETTE.earthLight, asphalt: PALETTE.asphalt };
@@ -541,13 +541,13 @@ function buildPaths(field: Heightfield) {
   };
   const materials = { concrete: surface(colors.concrete), dirt: surface(colors.dirt), asphalt: surface(colors.asphalt) };
   for (const path of field.paths) {
-    // Solo lo que pasa por el bloque
+    // Only what passes through the block
     if (!path.line.some((p) => p.x > WORLD.minX - 20 && p.x < WORLD.maxX + 20 && p.z > WORLD.minZ - 20 && p.z < WORLD.maxZ + 20)) continue;
     const positions: number[] = [];
     const index: number[] = [];
     for (const run of ribbonRuns(path)) {
       const first = positions.length / 3;
-      // Lo que cae entero fuera del bloque no se dibuja: aplastado contra el canto, se vería como una raya
+      // What falls entirely outside the block is not drawn: flattened against the edge, it would look like a line
       const reach = path.spec.width * 0.8;
       const outside = run.map(({ x, z }) => x < WORLD.minX - reach || x > WORLD.maxX + reach || z < WORLD.minZ - reach || z > WORLD.maxZ + reach);
       run.forEach(({ x: cx, z: cz, nx, nz, along }) => {
@@ -555,11 +555,11 @@ function buildPaths(field: Heightfield) {
         const edge = [-1, 1].map((side) => {
           const x = clamp(cx + nx * half * side, WORLD.minX, WORLD.maxX);
           const z = clamp(cz + nz * half * side, WORLD.minZ, WORLD.maxZ);
-          // Nunca por debajo del suelo ya tallado, salvo si el camino lleva su propia rasante
+          // Never below the already carved ground, unless the path has its own grade
           const level = pathLevel(path, along);
           return { x, z, y: (path.spec.grade ? level : Math.max(level, field.sample(x, z))) + PAVING };
         });
-        // El canto baja por los dos lados, para que no flote donde la ladera cae
+        // The edge drops on both sides, so it does not float where the slope falls away
         const [a, b] = edge;
         positions.push(a.x, a.y - SKIRT, a.z, a.x, a.y, a.z, a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y, b.z, b.x, b.y - SKIRT, b.z);
       });
@@ -586,13 +586,13 @@ function buildPaths(field: Heightfield) {
   return group;
 }
 
-/** Altura del suelo en cualquier punto; fuera del bloque no hay nada */
+/** Ground height at any point; outside the block there is nothing */
 export function groundHeight(field: Heightfield, x: number, z: number) {
   const inside = x >= WORLD.minX && x <= WORLD.maxX && z >= WORLD.minZ && z <= WORLD.maxZ;
   return inside ? field.sample(x, z) : -Infinity;
 }
 
-/** El borde del bloque, en el sentido en que las caras miran hacia fuera */
+/** The edge of the block, in the direction in which the faces point outwards */
 export function blockEdge(field: Heightfield) {
   const { cols, rows } = field;
   const out: { x: number; z: number; ground: number; nx: number; nz: number }[][] = [[], [], [], []];
@@ -608,7 +608,7 @@ export function blockEdge(field: Heightfield) {
   return out;
 }
 
-/** Los cantos del bloque: la roca cortada, desde el suelo hasta la base */
+/** The edges of the block: the cut rock, from the ground to the base */
 function buildSides(field: Heightfield, lava: THREE.Texture) {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -635,7 +635,7 @@ function buildSides(field: Heightfield, lava: THREE.Texture) {
   return mesh;
 }
 
-/** ¿Hay algo construido a menos de `margin` metros? Para no plantar ni dejar rocas encima */
+/** Is there anything built less than `margin` metres away? So as not to plant or leave rocks on top */
 export function createOccupancy(field: Heightfield, margin: number) {
   const polys = [...HOUSES.map((h) => h.plan), ...CONTEXT.map((c) => c.plan), ...PADS.filter((p) => p.surface === 'concrete').map((p) => p.poly)].map((p) => area(p, margin));
   const stairs = STAIRS.map((s) => ({ line: [toWorld(s.from), toWorld(s.to)], half: s.width / 2 }));
