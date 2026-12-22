@@ -15,7 +15,7 @@ const ALBUM = 'chovito';
 const FILES = new URL('../public/photos/', import.meta.url).pathname;
 const DATA = new URL('../src/data/', import.meta.url).pathname;
 const required = process.env.PHOTOS_REQUIRED === '1';
-const VARIANT = /^\/api\/fotos\/([a-f0-9]{24}-\d{2,4}\.(avif|webp))$/;
+const VARIANT = /^\/api\/photos\/([a-f0-9]{24}-\d{2,4}\.(avif|webp))$/;
 /** Las variantes pesan menos de 300 KB; con margen */
 const MAX_BYTES = 2 * 1024 * 1024;
 const POSITION = /^\d{1,3}% \d{1,3}%$/;
@@ -64,36 +64,36 @@ async function download(path) {
 }
 
 async function fromLibrary() {
-  const res = await fetch(`${API}/api/publico/albumes/${ALBUM}`);
+  const res = await fetch(`${API}/api/public/albums/${ALBUM}`);
   if (!res.ok) throw new Error(`No se pudo leer el álbum «${ALBUM}»: ${res.status}`);
   const album = await res.json();
   /** Una foto con sus variantes descargadas */
   const fetchPhoto = async (p) => {
     const variantes = [];
     if (!/^[a-f0-9]{24}$/.test(p.id)) throw new Error(`Id de foto no válido: ${p.id}`);
-    for (const v of p.variantes) variantes.push({ ancho: size(v.ancho), avif: await download(v.avif), webp: await download(v.webp) });
+    for (const v of p.variants) variantes.push({ ancho: size(v.width), avif: await download(v.avif), webp: await download(v.webp) });
     if (!variantes.length) throw new Error(`La foto ${p.id} no tiene variantes`);
     // Solo lo que usa la página, con su forma comprobada (el encuadre va en un atributo style)
     return {
       id: p.id,
-      titulo: text(p.titulo, 160),
+      titulo: text(p.title, 160),
       alt: text(p.alt, 300),
-      pie: text(p.pie, 600),
-      licenciaDetalle: text(p.licenciaDetalle, 200),
-      fuenteUrl: link(p.fuenteUrl),
-      ancho: size(p.ancho),
-      alto: size(p.alto),
-      posicion: POSITION.test(p.posicion) ? p.posicion : '50% 50%',
+      pie: text(p.caption, 600),
+      licenciaDetalle: text(p.licenseDetail, 200),
+      fuenteUrl: link(p.sourceUrl),
+      ancho: size(p.width),
+      alto: size(p.height),
+      posicion: POSITION.test(p.objectPosition) ? p.objectPosition : '50% 50%',
       variantes,
     };
   };
   // Varias fotos a la vez (cientos de archivos uno a uno tardan minutos), sin perder el orden del álbum
-  const photos = new Array(album.fotos.length);
+  const photos = new Array(album.photos.length);
   let next = 0;
   const worker = async () => {
-    while (next < album.fotos.length) {
+    while (next < album.photos.length) {
       const i = next++;
-      photos[i] = await fetchPhoto(album.fotos[i]);
+      photos[i] = await fetchPhoto(album.photos[i]);
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));
