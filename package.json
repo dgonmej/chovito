@@ -22,7 +22,7 @@
   "dependencies": {
     "@fontsource/newsreader": "^5.3.1",
     "astro": "^7.0.0",
-    "dgonmej-ui": "^0.1.17",
+    "dgonmej-ui": "^0.1.19",
     "three": "^0.187.0"
   },
   "devDependencies": {
